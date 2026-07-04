@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Alerta Emergencia — Código Completo</title>
+<style>
+  :root {
+    --bg: #070710;
+    --card: #0f0f1c;
+    --border: #1e1e34;
+    --red: #e53935;
+    --text: #ffffff;
+    --muted: #8080a0;
+    --yellow: #f59e0b;
+    --green: #4caf50;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  /* ── HEADER ─────────────────────────────────── */
+  .hero {
+    background: linear-gradient(135deg, #0f0f1c 0%, #1a0a14 60%, #070710 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 48px 32px 40px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before, .hero::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid var(--red);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  .hero::before { width: 420px; height: 420px; opacity: 0.06; }
+  .hero::after  { width: 320px; height: 320px; opacity: 0.10; }
+
+  .logo-svg { margin-bottom: 20px; }
+  .hero h1 {
+    font-size: 2.2rem; font-weight: 800;
+    letter-spacing: 0.5px; margin-bottom: 6px;
+  }
+  .hero .byline {
+    color: var(--muted); font-size: 0.85rem;
+    letter-spacing: 1.5px; text-transform: lowercase; margin-bottom: 18px;
+  }
+  .hero .desc {
+    color: #c0c0d8; max-width: 560px; margin: 0 auto 28px; font-size: 0.95rem;
+  }
+  .download-btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--red); color: #fff;
+    font-weight: 700; font-size: 1rem;
+    padding: 14px 28px; border-radius: 12px;
+    text-decoration: none; border: none; cursor: pointer;
+    transition: opacity .15s;
+  }
+  .download-btn:hover { opacity: .85; }
+
+  /* ── LAYOUT ──────────────────────────────────── */
+  .container { max-width: 980px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  /* ── TOC ─────────────────────────────────────── */
+  .toc {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px 28px; margin-bottom: 48px;
+  }
+  .toc h2 { font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px; }
+  .toc ul { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; }
+  .toc a { color: #a0a8ff; text-decoration: none; font-size: 0.9rem; }
+  .toc a:hover { color: var(--red); }
+  @media (max-width: 600px) { .toc ul { grid-template-columns: 1fr; } }
+
+  /* ── SECTION ─────────────────────────────────── */
+  .section { margin-bottom: 56px; }
+  .section-title {
+    font-size: 1.4rem; font-weight: 700; margin-bottom: 24px;
+    padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title .badge {
+    font-size: 0.7rem; font-weight: 600; letter-spacing: 1px;
+    padding: 3px 8px; border-radius: 6px; text-transform: uppercase;
+  }
+  .badge-mobile { background: #1e3a5f; color: #60a5fa; }
+  .badge-api    { background: #1a2e1a; color: var(--green); }
+  .badge-db     { background: #2e1a1a; color: #f87171; }
+
+  /* ── FILE BLOCK ──────────────────────────────── */
+  .file-block { margin-bottom: 28px; }
+  .file-header {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #12122a; border: 1px solid var(--border);
+    border-bottom: none; border-radius: 12px 12px 0 0;
+    padding: 10px 18px;
+  }
+  .file-path {
+    font-family: 'Cascadia Code', 'Fira Code', 'Courier New', monospace;
+    font-size: 0.82rem; color: #a0a8ff;
+  }
+  .file-lang {
+    font-size: 0.72rem; color: var(--muted); letter-spacing: 0.5px;
+    background: var(--border); padding: 2px 8px; border-radius: 4px;
+  }
+  pre {
+    background: #0a0a18;
+    border: 1px solid var(--border);
+    border-radius: 0 0 12px 12px;
+    padding: 20px;
+    overflow-x: auto;
+    font-family: 'Cascadia Code', 'Fira Code', 'Courier New', monospace;
+    font-size: 0.82rem;
+    line-height: 1.65;
+    tab-size: 2;
+    color: #c9d1d9;
+  }
+
+  /* ── SYNTAX HIGHLIGHTING ─────────────────────── */
+  .kw  { color: #ff7b72; }   /* keywords */
+  .ty  { color: #ffa657; }   /* types/classes */
+  .fn  { color: #d2a8ff; }   /* functions */
+  .st  { color: #a5d6ff; }   /* strings */
+  .cm  { color: #6e7681; font-style: italic; } /* comments */
+  .nu  { color: #79c0ff; }   /* numbers */
+  .op  { color: #ff7b72; }   /* operators */
+  .co  { color: #e3b341; }   /* constants/enums */
+  .dk  { color: #7ee787; }   /* decorator/special */
+
+  /* ── STACK CARDS ─────────────────────────────── */
+  .stack-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px; margin-bottom: 40px;
+  }
+  .stack-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px;
+  }
+  .stack-card .label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px; }
+  .stack-card .value { font-size: 0.92rem; font-weight: 600; color: var(--text); }
+
+  /* ── API TABLE ───────────────────────────────── */
+  .api-table { width: 100%; border-collapse: collapse; margin-bottom: 28px; }
+  .api-table th {
+    text-align: left; padding: 10px 14px;
+    background: #12122a; border: 1px solid var(--border);
+    font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted);
+  }
+  .api-table td { padding: 10px 14px; border: 1px solid var(--border); font-size: 0.88rem; }
+  .api-table tr:nth-child(even) td { background: #0a0a18; }
+  .method { font-weight: 700; font-family: monospace; }
+  .m-get { color: var(--green); }
+  .m-post { color: var(--yellow); }
+
+  /* ── FOOTER ──────────────────────────────────── */
+  footer {
+    text-align: center; padding: 32px;
+    border-top: 1px solid var(--border);
+    color: var(--muted); font-size: 0.85rem;
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════ HERO ════════════════════════ -->
+<div class="hero">
+  <div class="logo-svg">
+    <svg width="100" height="100" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="bg" cx="50%" cy="40%" r="60%">
+          <stop offset="0%" stop-color="#1A0A14"/>
+          <stop offset="100%" stop-color="#070710"/>
+        </radialGradient>
+      </defs>
+      <circle cx="50" cy="50" r="48" fill="url(#bg)"/>
+      <circle cx="50" cy="50" r="48" fill="none" stroke="#E53935" stroke-width="2.5" opacity="0.9"/>
+      <circle cx="50" cy="50" r="44" fill="none" stroke="#E53935" stroke-width="1.2" opacity="0.25" stroke-dasharray="6 4"/>
+      <circle cx="50" cy="50" r="36" fill="none" stroke="#E53935" stroke-width="1.5" opacity="0.4"  stroke-dasharray="8 4"/>
+      <rect x="44" y="24" width="12" height="52" rx="3.6" fill="#E53935"/>
+      <rect x="24" y="44" width="52" height="12" rx="3.6" fill="#E53935"/>
+    </svg>
+  </div>
+  <h1>Alerta Emergencia</h1>
+  <p class="byline">por lucas ojeda</p>
+  <p class="desc">Aplicación móvil React Native (Expo) para Argentina — alertas de emergencia con notificaciones push broadcast, GPS y historial comunitario.</p>
+  <button class="download-btn" onclick="downloadPage()">⬇ Descargar este archivo HTML</button>
+</div>
+
+<div class="container">
+
+  <!-- ════════ STACK INFO ════════ -->
+  <div class="stack-grid">
+    <div class="stack-card"><div class="label">Frontend</div><div class="value">React Native + Expo</div></div>
+    <div class="stack-card"><div class="label">Router</div><div class="value">Expo Router (file-based)</div></div>
+    <div class="stack-card"><div class="label">Backend</div><div class="value">Express 5 + Node 24</div></div>
+    <div class="stack-card"><div class="label">Base de datos</div><div class="value">PostgreSQL + Drizzle ORM</div></div>
+    <div class="stack-card"><div class="label">Push Notifications</div><div class="value">Expo Push / expo-server-sdk</div></div>
+    <div class="stack-card"><div class="label">API Codegen</div><div class="value">Orval (OpenAPI → React Query)</div></div>
+    <div class="stack-card"><div class="label">Workspace</div><div class="value">pnpm monorepo</div></div>
+    <div class="stack-card"><div class="label">Lenguaje</div><div class="value">TypeScript 5.9</div></div>
+  </div>
+
+  <!-- ════════ TOC ════════ -->
+  <div class="toc">
+    <h2>Índice de archivos</h2>
+    <ul>
+      <li><a href="#layout">app/_layout.tsx</a></li>
+      <li><a href="#index">app/index.tsx (splash)</a></li>
+      <li><a href="#onboarding">app/onboarding.tsx</a></li>
+      <li><a href="#home">app/home.tsx</a></li>
+      <li><a href="#history">app/history.tsx</a></li>
+      <li><a href="#context">context/AppContext.tsx</a></li>
+      <li><a href="#logo">components/Logo.tsx</a></li>
+      <li><a href="#emergencybutton">components/EmergencyButton.tsx</a></li>
+      <li><a href="#alertmodal">components/AlertModal.tsx</a></li>
+      <li><a href="#api-alerts">api-server/routes/alerts.ts</a></li>
+      <li><a href="#api-users">api-server/routes/users.ts</a></li>
+      <li><a href="#schema">lib/db/schema/users.ts</a></li>
+    </ul>
+  </div>
+
+  <!-- ════════════════════════════════════════════
+       SECCIÓN 1 — APP MÓVIL
+  ════════════════════════════════════════════ -->
+  <div class="section">
+    <h2 class="section-title">
+      📱 App Móvil — Expo / React Native
+      <span class="badge badge-mobile">Mobile</span>
+    </h2>
+
+    <!-- _layout.tsx -->
+    <div id="layout" class="file-block">
+      <div class="file-header">
+        <span class="file-path">artifacts/alerta-emergencia/app/_layout.tsx</span>
+        <span class="file-lang">TypeScript</span>
+      </div>
+<pre><span class="kw">import</span> {
+  Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold,
+  useFonts,
+} <span class="kw">from</span> <span class="st">"@expo-google-fonts/inter"</span>;
+<span class="kw">import</span> { QueryClient, QueryClientProvider } <span class="kw">from</span> <span class="st">"@tanstack/react-query"</span>;
+<span class="kw">import</span> { Stack } <span class="kw">from</span> <span class="st">"expo-router"</span>;
+<span class="kw">import</span> * <span class="kw">as</span> SplashScreen <span class="kw">from</span> <span class="st">"expo-splash-screen"</span>;
+<span class="kw">import</span> * <span class="kw">as</span> Notifications <span class="kw">from</span> <span class="st">"expo-notifications"</span>;
+<span class="kw">import</span> React, { useEffect } <span class="kw">from</span> <span class="st">"react"</span>;
+<span class="kw">import</span> { GestureHandlerRootView } <span class="kw">from</span> <span class="st">"react-native-gesture-handler"</span>;
+<span class="kw">import</span> { KeyboardProvider } <span class="kw">from</span> <span class="st">"react-native-keyboard-controller"</span>;
+<span class="kw">import</span> { SafeAreaProvider } <span class="kw">from</span> <span class="st">"react-native-safe-area-context"</span>;
+<span class="kw">import</span> { ErrorBoundary } <span class="kw">from</span> <span class="st">"@/components/ErrorBoundary"</span>;
+<span class="kw">import</span> { AppProvider } <span class="kw">from</span> <span class="st">"@/context/AppContext"</span>;
+<span class="kw">import</span> { setBaseUrl } <span class="kw">from</span> <span class="st">"@workspace/api-client-react"</span>;
+
+<span class="fn">setBaseUrl</span>(<span class="st">`https://${process.env.EXPO_PUBLIC_DOMAIN}`</span>);
+
+<span class="cm">// Handler al nivel del módulo → notificaciones llegan incluso con la app cerrada</span>
+Notifications.<span class="fn">setNotificationHandler</span>({
+  <span class="fn">handleNotification</span>: <span class="kw">async</span> () => ({
+    shouldShowAlert: <span class="co">true</span>,
+    shouldPlaySound: <span class="co">true</span>,
+    shouldSetBadge: <span class="co">true</span>,
+    shouldShowBanner: <span class="co">true</span>,
+    shouldShowList: <span class="co">true</span>,
+  }),
+});
+
+SplashScreen.<span class="fn">preventAutoHideAsync</span>();
+
+<span class="kw">const</span> queryClient = <span class="kw">new</span> <span class="ty">QueryClient</span>();
+
+<span class="kw">function</span> <span class="fn">RootLayoutNav</span>() {
+  <span class="kw">return</span> (
+    &lt;<span class="ty">Stack</span> screenOptions={{ headerShown: <span class="co">false</span> }}&gt;
+      &lt;<span class="ty">Stack.Screen</span> name=<span class="st">"index"</span> /&gt;
+      &lt;<span class="ty">Stack.Screen</span> name=<span class="st">"onboarding"</span> /&gt;
+      &lt;<span class="ty">Stack.Screen</span> name=<span class="st">"home"</span> /&gt;
+      &lt;<span class="ty">Stack.Screen</span>
+        name=<span class="st">"history"</span>
+        options={{ presentation: <span class="st">"modal"</span>, animation: <span class="st">"slide_from_bottom"</span> }}
+      /&gt;
+    &lt;/<span class="ty">Stack</span>&gt;
+  );
+}
+
+<span class="kw">export default function</span> <span class="fn">RootLayout</span>() {
+  <span class="kw">const</span> [fontsLoaded, fontError] = <span class="fn">useFonts</span>({
+    Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold,
+  });
+
+  <span class="fn">useEffect</span>(() => {
+    <span class="kw">if</span> (fontsLoaded || fontError) SplashScreen.<span class="fn">hideAsync</span>();
+  }, [fontsLoaded, fontError]);
+
+  <span class="kw">if</span> (!fontsLoaded && !fontError) <span class="kw">return null</span>;
+
+  <span class="kw">return</span> (
+    &lt;<span class="ty">SafeAreaProvider</span>&gt;
+      &lt;<span class="ty">ErrorBoundary</span>&gt;
+        &lt;<span class="ty">QueryClientProvider</span> client={queryClient}&gt;
+          &lt;<span class="ty">GestureHandlerRootView</span>&gt;
+            &lt;<span class="ty">KeyboardProvider</span>&gt;
+              &lt;<span class="ty">AppProvider</span>&gt;
+                &lt;<span class="ty">RootLayoutNav</span> /&gt;
+              &lt;/<span class="ty">AppProvider</span>&gt;
+            &lt;/<span class="ty">KeyboardProvider</span>&gt;
+          &lt;/<span class="ty">GestureHandlerRootView</span>&gt;
+        &lt;/<span class="ty">QueryClientProvider</span>&gt;
+      &lt;/<span class="ty">ErrorBoundary</span>&gt;
+    &lt;/<span class="ty">SafeAreaProvider</span>&gt;
+  );
+}</pre>
+    </div>
+
+    <!-- index.tsx -->
+    <div id="index" class="file-block">
+      <div class="file-header">
+        <span class="file-path">artifacts/alerta-emergencia/app/index.tsx &nbsp;—&nbsp; Pantalla Splash</span>
+        <span class="file-lang">TypeScript</span>
+      </div>
+<pre><span class="kw">import</span> { useRouter } <span class="kw">from</span> <span class="st">"expo-router"</span>;
+<span class="kw">import</span> React, { useEffect, useRef } <span class="kw">from</span> <span class="st">"react"</span>;
+<span class="kw">import</span> { View, Text, StyleSheet, Animated, Easing, Platform } <span class="kw">from</span> <span class="st">"react-native"</span>;
+<span class="kw">import</span> { useSafeAreaInsets } <span class="kw">from</span> <span class="st">"react-native-safe-area-context"</span>;
+<span class="kw">import</span> { Logo } <span class="kw">from</span> <span class="st">"@/components/Logo"</span>;
+<span class="kw">import</span> { useApp } <span class="kw">from</span> <span class="st">"@/context/AppContext"</span>;
+
+<span class="kw">const</span> nativeDriver = Platform.OS !== <span class="st">"web"</span>;
+
+<span class="kw">export default function</span> <span class="fn">SplashScreen</span>() {
+  <span class="kw">const</span> router = <span class="fn">useRouter</span>();
+  <span class="kw">const</span> { user, isLoading } = <span class="fn">useApp</span>();
+  <span class="kw">const</span> insets = <span class="fn">useSafeAreaInsets</span>();
+
+  <span class="kw">const</span> logoOpacity    = useRef(<span class="kw">new</span> Animated.<span class="ty">Value</span>(nativeDriver ? <span class="nu">0</span> : <span class="nu">1</span>)).current;
+  <span class="kw">const</span> logoScale      = useRef(<span class="kw">new</span> Animated.<span class="ty">Value</span>(nativeDriver ? <span class="nu">0.7</span> : <span class="nu">1</span>)).current;
+  <span class="kw">const</span> titleOpacity   = useRef(<span class="kw">new</span> Animated.<span class="ty">Value</span>(nativeDriver ? <span class="nu">0</span> : <span class="nu">1</span>)).current;
+  <span class="kw">const</span> subtitleOpacity = useRef(<span class="kw">new</span> Animated.<span class="ty">Value</span>(nativeDriver ? <span class="nu">0</span> : <span class="nu">1</span>)).current;
+  <span class="kw">const</span> pulseScale     = useRef(<span class="kw">new</span> Animated.<span class="ty">Value</span>(<span class="nu">1</span>)).current;
+
+  <span class="fn">useEffect</span>(() => {
+    <span class="kw">if</span> (!nativeDriver) <span class="kw">return</span>;
+
+    Animated.<span class="fn">sequence</span>([
+      Animated.<span class="fn">delay</span>(<span class="nu">300</span>),
+      Animated.<span class="fn">parallel</span>([
+        Animated.<span class="fn">timing</span>(logoOpacity, { toValue: <span class="nu">1</span>, duration: <span class="nu">600</span>, easing: Easing.out(Easing.exp), useNativeDriver: <span class="co">true</span> }),
+        Animated.<span class="fn">spring</span>(logoScale,   { toValue: <span class="nu">1</span>, damping: <span class="nu">12</span>, stiffness: <span class="nu">100</span>, useNativeDriver: <span class="co">true</span> }),
+      ]),
+      Animated.<span class="fn">timing</span>(titleOpacity,    { toValue: <span class="nu">1</span>, duration: <span class="nu">400</span>, useNativeDriver: <span class="co">true</span> }),
+      Animated.<span class="fn">timing</span>(subtitleOpacity, { toValue: <span class="nu">1</span>, duration: <span class="nu">400</span>, useNativeDriver: <span class="co">true</span> }),
+    ]).<span class="fn">start</span>();
+
+    Animated.<span class="fn">loop</span>(Animated.<span class="fn">sequence</span>([
+      Animated.<span class="fn">timing</span>(pulseScale, { toValue: <span class="nu">1.06</span>, duration: <span class="nu">900</span>, easing: Easing.inOut(Easing.ease), useNativeDriver: <span class="co">true</span> }),
+      Animated.<span class="fn">timing</span>(pulseScale, { toValue: <span class="nu">1</span>,    duration: <span class="nu">900</span>, easing: Easing.inOut(Easing.ease), useNativeDriver: <span class="co">true</span> }),
+    ])).<span class="fn">start</span>();
+  }, []);
+
+  <span class="fn">useEffect</span>(() => {
+    <span class="kw">if</span> (isLoading) <span class="kw">return</span>;
+    <span class="kw">const</span> timer = <span class="fn">setTimeout</span>(() => {
+      router.<span class="fn">replace</span>(user ? <span class="st">"/home"</span> : <span class="st">"/onboarding"</span>);
+    }, nativeDriver ? <span class="nu">2800</span> : <span class="nu">1200</span>);
+    <span class="kw">return</span> () => <span class="fn">clearTimeout</span>(timer);
+  }, [isLoading, user]);
+
+  <span class="kw">return</span> (
+    &lt;<span class="ty">View</span> style={[styles.container, { paddingTop: Platform.OS === <span class="st">"web"</span> ? insets.top + <span class="nu">67</span> : insets.top }]}&gt;
+      &lt;<span class="ty">Animated.View</span> style={[styles.pulseRing, styles.pulseRing1, nativeDriver ? { transform: [{ scale: pulseScale }] } : {}]} /&gt;
+      &lt;<span class="ty">Animated.View</span> style={[styles.pulseRing, styles.pulseRing2, nativeDriver ? { transform: [{ scale: pulseScale }], opacity: <span class="nu">0.5</span> } : { opacity: <span class="nu">0.5</span> }]} /&gt;
+      &lt;<span class="ty">Animated.View</span> style={{ opacity: logoOpacity, transform: [{ scale: logoScale }] }}&gt;
+        &lt;<span class="ty">Logo</span> size={<span class="nu">140</span>} /&gt;
+      &lt;/<span class="ty">Animated.View</span>&gt;
+      &lt;<span class="ty">Animated.Text</span> style={[styles.title, { opacity: titleOpacity }]}&gt;Alerta Emergencia&lt;/<span class="ty">Animated.Text</span>&gt;
+      &lt;<span class="ty">Animated.Text</span> style={[styles.subtitle, { opacity: subtitleOpacity }]}&gt;por lucas ojeda&lt;/<span class="ty">Animated.Text</span>&gt;
+    &lt;/<span class="ty">View</span>&gt;
+  );
+}
+
+<span class="kw">const</span> styles = StyleSheet.<span class="fn">create</span>({
+  container:  { flex: <span class="nu">1</span>, backgroundColor: <span class="st">"#070710"</span>, alignItems: <span class="st">"center"</span>, justifyContent: <span class="st">"center"</span>, gap: <span class="nu">20</span> },
+  pulseRing:  { position: <span class="st">"absolute"</span>, borderRadius: <span class="nu">999</span>, borderWidth: <span class="nu">1</span>, borderColor: <span class="st">"#E53935"</span> },
+  pulseRing1: { width: <span class="nu">260</span>, height: <span class="nu">260</span>, opacity: <span class="nu">0.12</span> },
+  pulseRing2: { width: <span class="nu">340</span>, height: <span class="nu">340</span>, opacity: <span class="nu">0.06</span> },
+  title:      { fontSize: <span class="nu">28</span>, fontFamily: <span class="st">"Inter_700Bold"</span>, color: <span class="st">"#FFFFFF"</span>, letterSpacing: <span class="nu">0.5</span>, marginTop: <span class="nu">8</span> },
+  subtitle:   { fontSize: <span class="nu">14</span>, fontFamily: <span class="st">"Inter_400Regular"</span>, color: <span class="st">"#8080A0"</span>, letterSpacing: <span class="nu">1.5</span>, textTransform: <span class="st">"lowercase"</span> },
+});</pre>
+    </div>
+
+    <!-- onboarding.tsx -->
+    <div id="onboarding" class="file-block">
+      <div class="file-header">
+        <span class="file-path">artifacts/alerta-emergencia/app/onboarding.tsx &nbsp;—&nbsp; Registro único</span>
+        <span class="file-lang">TypeScript</span>
+      </div>
+<pre><span class="kw">import</span> AsyncStorage <span class="kw">from</span> <span class="st">"@react-native-async-storage/async-storage"</span>;
+<span class="kw">import</span> * <span class="kw">as</span> ImagePicker <span class="kw">from</span> <span class="st">"expo-image-picker"</span>;
+<span class="kw">import</span> * <span class="kw">as</span> Location <span class="kw">from</span> <span class="st">"expo-location"</span>;
+<span class="kw">import</span> * <span class="kw">as</span> Notifications <span class="kw">from</span> <span class="st">"expo-notifications"</span>;
+<span class="kw">import</span> { useRouter } <span class="kw">from</span> <span class="st">"expo-router"</span>;
+<span class="kw">import</span> React, { useState } <span class="kw">from</span> <span class="st">"react"</span>;
+<span class="kw">import</span> { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } <span class="kw">from</span> <span class="st">"react-native"</span>;
+<span class="kw">import</span> { useSafeAreaInsets } <span class="kw">from</span> <span class="st">"react-native-safe-area-context"</span>;
+<span class="kw">import</span> { useColors } <span class="kw">from</span> <span class="st">"@/hooks/useColors"</span>;
+<span class="kw">import</span> { Logo } <span class="kw">from</span> <span class="st">"@/components/Logo"</span>;
+<span class="kw">import</span> { generateDeviceId, useApp } <span class="kw">from</span> <span class="st">"@/context/AppContext"</span>;
+<span class="kw">import</span> { useRegisterUser } <span class="kw">from</span> <span class="st">"@workspace/api-client-react"</span>;
+
+<span class="kw">export default function</span> <span class="fn">OnboardingScreen</span>() {
+  <span class="kw">const</span> colors      = <span class="fn">useColors</span>();
+  <span class="kw">const</span> router      = <span class="fn">useRouter</span>();
+  <span class="kw">const</span> insets      = <span class="fn">useSafeAreaInsets</span>();
+  <span class="kw">const</span> { saveUser } = <span class="fn">useApp</span>();
+  <span class="kw">const</span> registerUser = <span class="fn">useRegisterUser</span>();
+
+  <span class="kw">const</span> [nombre,   setNombre]   = <span class="fn">useState</span>(<span class="st">""</span>);
+  <span class="kw">const</span> [apellido, setApellido] = <span class="fn">useState</span>(<span class="st">""</span>);
+  <span class="kw">const</span> [telefono, setTelefono] = <span class="fn">useState</span>(<span class="st">""</span>);
+  <span class="kw">const</span> [direccion, setDireccion] = <span class="fn">useState</span>(<span class="st">""</span>);
+  <span class="kw">const</span> [fotoUri, setFotoUri] = <span class="fn">useState</span>&lt;<span class="ty">string</span> | <span class="ty">undefined</span>&gt;(<span class="co">undefined</span>);
+  <span class="kw">const</span> [loading, setLoading] = <span class="fn">useState</span>(<span class="co">false</span>);
+
+  <span class="kw">const</span> pickPhoto = <span class="kw">async</span> () => {
+    <span class="kw">const</span> { status } = <span class="kw">await</span> ImagePicker.<span class="fn">requestMediaLibraryPermissionsAsync</span>();
+    <span class="kw">if</span> (status !== <span class="st">"granted"</span>) { Alert.<span class="fn">alert</span>(<span class="st">"Permiso requerido"</span>, <span class="st">"Necesitamos acceso a tu galería."</span>); <span class="kw">return</span>; }
+    <span class="kw">const</span> result = <span class="kw">await</span> ImagePicker.<span class="fn">launchImageLibraryAsync</span>({ mediaTypes: [<span class="st">"images"</span>], allowsEditing: <span class="co">true</span>, aspect: [<span class="nu">1</span>, <span class="nu">1</span>], quality: <span class="nu">0.7</span> });
+    <span class="kw">if</span> (!result.canceled && result.assets[<span class="nu">0</span>]) <span class="fn">setFotoUri</span>(result.assets[<span class="nu">0</span>].uri);
+  };
+
+  <span class="kw">const</span> requestPermissions = <span class="kw">async</span> (): <span class="ty">Promise</span>&lt;<span class="ty">string</span> | <span class="ty">undefined</span>&gt; => {
+    <span class="kw">const</span> { status: locStatus } = <span class="kw">await</span> Location.<span class="fn">requestForegroundPermissionsAsync</span>();
+    <span class="kw">if</span> (locStatus !== <span class="st">"granted"</span>)
+      Alert.<span class="fn">alert</span>(<span class="st">"GPS recomendado"</span>, <span class="st">"El GPS es importante para emergencias. Puedes activarlo después."</span>);
+
+    <span class="kw">if</span> (Platform.OS !== <span class="st">"web"</span>) {
+      <span class="kw">const</span> { status: notifStatus } = <span class="kw">await</span> Notifications.<span class="fn">requestPermissionsAsync</span>();
+      <span class="kw">if</span> (notifStatus !== <span class="st">"granted"</span>) {
+        Alert.<span class="fn">alert</span>(<span class="st">"Notificaciones recomendadas"</span>, <span class="st">"Actívalas para recibir alertas de la comunidad."</span>);
+        <span class="kw">return undefined</span>;
+      }
+      <span class="kw">try</span> { <span class="kw">return</span> (<span class="kw">await</span> Notifications.<span class="fn">getExpoPushTokenAsync</span>()).data; }
+      <span class="kw">catch</span> { <span class="kw">return undefined</span>; }
+    }
+    <span class="kw">return undefined</span>;
+  };
+
+  <span class="kw">const</span> handleRegister = <span class="kw">async</span> () => {
+    <span class="kw">if</span> (!nombre.trim() || !apellido.trim() || !telefono.trim() || !direccion.trim()) {
+      Alert.<span class="fn">alert</span>(<span class="st">"Campos requeridos"</span>, <span class="st">"Por favor completa todos los campos obligatorios."</span>); <span class="kw">return</span>;
+    }
+    <span class="fn">setLoading</span>(<span class="co">true</span>);
+    <span class="kw">try</span> {
+      <span class="kw">const</span> pushToken = <span class="kw">await</span> <span class="fn">requestPermissions</span>();
+      <span class="kw">let</span> deviceId = <span class="kw">await</span> AsyncStorage.<span class="fn">getItem</span>(<span class="st">"@device_id"</span>);
+      <span class="kw">if</span> (!deviceId) { deviceId = <span class="fn">generateDeviceId</span>(); <span class="kw">await</span> AsyncStorage.<span class="fn">setItem</span>(<span class="st">"@device_id"</span>, deviceId); }
+      <span class="kw">const</span> profile = { deviceId, nombre: nombre.trim(), apellido: apellido.trim(), telefono: telefono.trim(), direccion: direccion.trim(), fotoUri, pushToken };
+      <span class="kw">try</span> {
+        <span class="kw">await</span> registerUser.<span class="fn">mutateAsync</span>({ data: { deviceId, nombre: profile.nombre, apellido: profile.apellido, telefono: profile.telefono, direccion: profile.direccion, pushToken: pushToken ?? <span class="co">null</span> } });
+      } <span class="kw">catch</span> {}
+      <span class="kw">await</span> <span class="fn">saveUser</span>(profile);
+      router.<span class="fn">replace</span>(<span class="st">"/home"</span>);
+    } <span class="kw">catch</span> { Alert.<span class="fn">alert</span>(<span class="st">"Error"</span>, <span class="st">"No se pudo crear la cuenta. Inténtalo de nuevo."</span>); }
+    <span class="kw">finally</span> { <span class="fn">setLoading</span>(<span class="co">false</span>); }
+  };
+
+  <span class="kw">return</span> (
+    &lt;<span class="ty">ScrollView</span> style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={[styles.content, { paddingTop: Platform.OS === <span class="st">"web"</span> ? insets.top + <span class="nu">67</span> : insets.top + <span class="nu">20</span>, paddingBottom: insets.bottom + <span class="nu">20</span> }]}
+      keyboardShouldPersistTaps=<span class="st">"handled"</span>&gt;
+
+      &lt;<span class="ty">View</span> style={styles.header}&gt;
+        &lt;<span class="ty">Logo</span> size={<span class="nu">70</span>} /&gt;
+        &lt;<span class="ty">Text</span> style={[styles.title, { color: colors.foreground }]}&gt;Crear cuenta&lt;/<span class="ty">Text</span>&gt;
+        &lt;<span class="ty">Text</span> style={[styles.subtitle, { color: colors.mutedForeground }]}&gt;Solo necesitas hacer esto una vez&lt;/<span class="ty">Text</span>&gt;
+      &lt;/<span class="ty">View</span>&gt;
+
+      &lt;<span class="ty">Pressable</span> onPress={pickPhoto} style={styles.photoPicker}&gt;
+        {fotoUri
+          ? &lt;<span class="ty">Image</span> source={{ uri: fotoUri }} style={styles.photoImage} /&gt;
+          : &lt;<span class="ty">View</span> style={[styles.photoPlaceholder, { backgroundColor: colors.secondary, borderColor: colors.border }]}&gt;
+              &lt;<span class="ty">Text</span> style={[styles.photoIcon, { color: colors.mutedForeground }]}&gt;+&lt;/<span class="ty">Text</span>&gt;
+              &lt;<span class="ty">Text</span> style={[styles.photoLabel, { color: colors.mutedForeground }]}&gt;Foto (opcional)&lt;/<span class="ty">Text</span>&gt;
+            &lt;/<span class="ty">View</span>}
+      &lt;/<span class="ty">Pressable</span>&gt;
+
+      &lt;<span class="ty">View</span> style={styles.form}&gt;
+        <span class="cm">// ── Campos: Nombre, Apellido, Teléfono, Dirección ──</span>
+        {[
+          { label: <span class="st">"Nombre *"</span>,            value: nombre,    set: setNombre,    placeholder: <span class="st">"Tu nombre"</span> },
+          { label: <span class="st">"Apellido *"</span>,          value: apellido,  set: setApellido,  placeholder: <span class="st">"Tu apellido"</span> },
+          { label: <span class="st">"Teléfono *"</span>,          value: telefono,  set: setTelefono,  placeholder: <span class="st">"+54 9 11 0000-0000"</span>, kb: <span class="st">"phone-pad"</span> },
+          { label: <span class="st">"Dirección de domicilio *"</span>, value: direccion, set: setDireccion, placeholder: <span class="st">"Calle y número, ciudad"</span> },
+        ].<span class="fn">map</span>(({ label, value, set, placeholder, kb }) => (
+          &lt;<span class="ty">View</span> key={label} style={styles.fieldContainer}&gt;
+            &lt;<span class="ty">Text</span> style={[styles.fieldLabel, { color: colors.mutedForeground }]}&gt;{label}&lt;/<span class="ty">Text</span>&gt;
+            &lt;<span class="ty">TextInput</span>
+              style={[styles.fieldInput, { backgroundColor: colors.input, borderColor: colors.border, color: colors.foreground }]}
+              value={value} onChangeText={set} placeholder={placeholder}
+              placeholderTextColor={colors.mutedForeground} keyboardType={kb ?? <span class="st">"default"</span>}
+            /&gt;
+          &lt;/<span class="ty">View</span>&gt;
+        ))}
+      &lt;/<span class="ty">View</span>&gt;
+
+      &lt;<span class="ty">View</span> style={[styles.permissionsNote, { backgroundColor: colors.card, borderColor: colors.border }]}&gt;
+        &lt;<span class="ty">Text</span> style={[styles.permissionsTitle, { color: colors.foreground }]}&gt;Al crear tu cuenta se solicitará:&lt;/<span class="ty">Text</span>&gt;
+        &lt;<span class="ty">Text</span> style={[styles.permissionsItem, { color: colors.mutedForeground }]}&gt;📍  Acceso al GPS para compartir ubicación en emergencias&lt;/<span class="ty">Text</span>&gt;
+        &lt;<span class="ty">Text</span> style={[styles.permissionsItem, { color: colors.mutedForeground }]}&gt;🔔  Notificaciones para recibir alertas de la comunidad&lt;/<span class="ty">Text</span>&gt;
+      &lt;/<span class="ty">View</span>&gt;
+
+      &lt;<span class="ty">Pressable</span> style={[styles.button, { backgroundColor: colors.primary, opacity: loading ? <span class="nu">0.7</span> : <span class="nu">1</span> }]} onPress={handleRegister} disabled={loading}&gt;
+        &lt;<span class="ty">Text</span> style={styles.buttonText}&gt;{loading ? <span class="st">"Creando cuenta..."</span> : <span class="st">"Crear cuenta y continuar"</span>}&lt;/<span class="ty">Text</span>&gt;
+      &lt;/<span class="ty">Pressable</span>&gt;
+    &lt;/<span class="ty">ScrollView</span>&gt;
+  );
+}
+
+<span class="kw">const</span> styles = StyleSheet.<span class="fn">create</span>({
+  container:        { flex: <span class="nu">1</span> },
+  content:          { paddingHorizontal: <span class="nu">24</span> },
+  header:           { alignItems: <span class="st">"center"</span>, marginBottom: <span class="nu">24</span>, gap: <span class="nu">8</span> },
+  title:            { fontSize: <span class="nu">26</span>, fontFamily: <span class="st">"Inter_700Bold"</span>, marginTop: <span class="nu">4</span> },
+  subtitle:         { fontSize: <span class="nu">14</span>, fontFamily: <span class="st">"Inter_400Regular"</span> },
+  photoPicker:      { alignSelf: <span class="st">"center"</span>, marginBottom: <span class="nu">28</span> },
+  photoImage:       { width: <span class="nu">88</span>, height: <span class="nu">88</span>, borderRadius: <span class="nu">44</span> },
+  photoPlaceholder: { width: <span class="nu">88</span>, height: <span class="nu">88</span>, borderRadius: <span class="nu">44</span>, borderWidth: <span class="nu">1.5</span>, borderStyle: <span class="st">"dashed"</span>, alignItems: <span class="st">"center"</span>, justifyContent: <span class="st">"center"</span>, gap: <span class="nu">2</span> },
+  photoIcon:        { fontSize: <span class="nu">24</span>, fontFamily: <span class="st">"Inter_400Regular"</span> },
+  photoLabel:       { fontSize: <span class="nu">10</span>, fontFamily: <span class="st">"Inter_400Regular"</span> },
+  form:             { gap: <span class="nu">16</span>, marginBottom: <span class="nu">20</span> },
+  fieldContainer:   { gap: <span class="nu">6</span> },
+  fieldLabel:       { fontSize: <span class="nu">12</span>, fontFamily: <span class="st">"Inter_600SemiBold"</span>, textTransform: <span class="st">"uppercase"</span>, letterSpacing: <span class="nu">0.8</span> },
+  fieldInput:       { borderRadius: <span class="nu">12</span>, borderWidth: <span class="nu">1</span>, paddingHorizontal: <span class="nu">16</span>, paddingVertical: <span class="nu">14</span>, fontSize: <span class="nu">15</span>, fontFamily: <span class="st">"Inter_400Regular"</span> },
+  permissionsNote:  { borderRadius: <span class="nu">14</span>, borderWidth: <span class="nu">1</span>, padding: <span class="nu">16</span>, marginBottom: <span class="nu">24</span>, gap: <span class="nu">8</span> },
+  permissionsTitle: { fontSize: <span class="nu">13</span>, fontFamily: <span class="st">"Inter_600SemiBold"</span>, marginBottom: <span class="nu">4</span> },
+  permissionsItem:  { fontSize: <span class="nu">13</span>, fontFamily: <span class="st">"Inter_400Regular"</span>, lineHeight: <span class="nu">18</span> },
+  button:           { borderRadius: <span class="nu">16</span>, paddingVertical: <span class="nu">18</span>, alignItems: <span class="st">"center"</span>, marginBottom: <span class="nu">8</span> },
+  buttonText:       { color: <span class="st">"#FFFFFF"</span>, fontFamily: <span class="st">"Inter_700Bold"</span>, fontSize: <span class="nu">16</span> },
+});</pre>
+    </div>
+
+    <!-- home.tsx -->
+    <div id="home" class="file-block">
+      <div class="file-header">
+        <span class="file-path">artifacts/alerta-emergencia/app/home.tsx &nbsp;—&nbsp; Panel de emergencias</span>
+        <span class="file-lang">TypeScript</span>
+      </div>
+<pre><span class="kw">import</span> * <span class="kw">as</span> Haptics <span class="kw">from</span> <span class="st">"expo-haptics"</span>;
+<span class="kw">import</span> * <span class="kw">as</span> Location <span class="kw">from</span> <span class="st">"expo-location"</span>;
+<span class="kw">import</span> * <span class="kw">as</span> Notifications <span class="kw">from</span> <span class="st">"expo-notifications"</span>;
+<span class="kw">import</span> { Redirect, useRouter } <span class="kw">from</span> <span class="st">"expo-router"</span>;
+<span class="kw">import</span> React, { useEffect, useRef, useState } <span class="kw">from</span> <span class="st">"react"</span>;
+<span class="kw">import</span> { ActivityIndicator, Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } <span class="kw">from</span> <span class="st">"react-native"</span>;
+<span class="kw">import</span> { useSafeAreaInsets } <span class="kw">from</span> <span class="st">"react-native-safe-area-context"</span>;
+<span class="kw">import</span> { Feather } <span class="kw">from</span> <span class="st">"@expo/vector-icons"</span>;
+<span class="kw">import</span> { useColors } <span class="kw">from</span> <span class="st">"@/hooks/useColors"</span>;
+<span class="kw">import</span> { Logo } <span class="kw">from</span> <span class="st">"@/components/Logo"</span>;
+<span class="kw">import</span> { EmergencyButton } <span class="kw">from</span> <span class="st">"@/components/EmergencyButton"</span>;
+<span class="kw">import</span> { AlertModal } <span class="kw">from</span> <span class="st">"@/components/AlertModal"</span>;
+<span class="kw">import</span> { useApp } <span class="kw">from</span> <span class="st">"@/context/AppContext"</span>;
+<span class="kw">import</span> { useSendAlert } <span class="kw">from</span> <span class="st">"@workspace/api-client-react"</span>;
+
+<span class="kw">type</span> <span class="ty">ModalTipo</span> = <span class="st">"alerta"</span> | <span class="st">"accidente"</span>;
+
+<span class="kw">export default function</span> <span class="fn">HomeScreen</span>() {
+  <span class="kw">const</span> colors      = <span class="fn">useColors</span>();
+  <span class="kw">const</span> router      = <span class="fn">useRouter</span>();
+  <span class="kw">const</span> insets      = <span class="fn">useSafeAreaInsets</span>();
+  <span class="kw">const</span> { user, isLoading: userLoading } = <span class="fn">useApp</span>();
+  <span class="kw">const</span> sendAlert   = <span class="fn">useSendAlert</span>();
+
+  <span class="kw">const</span> [loadingTipo, setLoadingTipo] = <span class="fn">useState</span>&lt;<span class="ty">string</span> | <span class="kw">null</span>&gt;(<span class="kw">null</span>);
+  <span class="kw">const</span> [modalVisible, setModalVisible] = <span class="fn">useState</span>(<span class="co">false</span>);
+  <span class="kw">const</span> [modalTipo, setModalTipo] = <span class="fn">useState</span>&lt;<span class="ty">ModalTipo</span>&gt;(<span class="st">"alerta"</span>);
+
+  <span class="kw">const</span> notifListener    = useRef&lt;<span class="ty">ReturnType</span>&lt;<span class="kw">typeof</span> Notifications.addNotificationReceivedListener&gt;&gt;();
+  <span class="kw">const</span> responseListener = useRef&lt;<span class="ty">ReturnType</span>&lt;<span class="kw">typeof</span> Notifications.addNotificationResponseReceivedListener&gt;&gt;();
+
+  <span class="fn">useEffect</span>(() => {
+    notifListener.current    = Notifications.<span class="fn">addNotificationReceivedListener</span>((_n) => {});
+    responseListener.current = Notifications.<span class="fn">addNotificationResponseReceivedListener</span>((_r) => { router.<span class="fn">push</span>(<span class="st">"/history"</span>); });
+    <span class="kw">return</span> () => {
+      <span class="kw">if</span> (notifListener.current)    Notifications.<span class="fn">removeNotificationSubscription</span>(notifListener.current);
+      <span class="kw">if</span> (responseListener.current) Notifications.<span class="fn">removeNotificationSubscription</span>(responseListener.current);
+    };
+  }, []);
+
+  <span class="kw">const</span> getLocation = <span class="kw">async</span> (): <span class="ty">Promise</span>&lt;{ latitud: <span class="ty">number</span>; longitud: <span class="ty">number</span> } | <span class="kw">null</span>&gt; => {
+    <span class="kw">if</span> (Platform.OS === <span class="st">"web"</span>) {
+      <span class="kw">return new</span> <span class="ty">Promise</span>((resolve) => {
+        <span class="kw">if</span> (!navigator.geolocation) { <span class="fn">resolve</span>(<span class="kw">null</span>); <span class="kw">return</span>; }
+        navigator.geolocation.<span class="fn">getCurrentPosition</span>(
+          (pos) => <span class="fn">resolve</span>({ latitud: pos.coords.latitude, longitud: pos.coords.longitude }),
+          () => <span class="fn">resolve</span>(<span class="kw">null</span>), { timeout: <span class="nu">5000</span> }
+        );
+      });
+    }
+    <span class="kw">try</span> {
+      <span class="kw">const</span> { status } = <span class="kw">await</span> Location.<span class="fn">requestForegroundPermissionsAsync</span>();
+      <span class="kw">if</span> (status !== <span class="st">"granted"</span>) <span class="kw">return null</span>;
+      <span class="kw">const</span> loc = <span class="kw">await</span> Location.<span class="fn">getCurrentPositionAsync</span>({ accuracy: Location.Accuracy.High });
+      <span class="kw">return</span> { latitud: loc.coords.latitude, longitud: loc.coords.longitude };
+    } <span class="kw">catch</span> { <span class="kw">return null</span>; }
+  };
+
+  <span class="kw">const</span> doSendAlert = <span class="kw">async</span> (tipo: <span class="ty">string</span>, mensaje?: <span class="ty">string</span>) => {
+    <span class="kw">if</span> (!user) <span class="kw">return</span>;
+    <span class="fn">setLoadingTipo</span>(tipo);
+    <span class="kw">try</span> {
+      <span class="kw">const</span> loc = <span class="kw">await</span> <span class="fn">getLocation</span>();
+      <span class="kw">await</span> sendAlert.<span class="fn">mutateAsync</span>({ data: {
+        tipo: tipo <span class="kw">as</span> <span class="st">"emergencia"</span> | <span class="st">"alerta"</span> | <span class="st">"violencia"</span> | <span class="st">"accidente"</span>,
+        mensaje: mensaje ?? <span class="kw">null</span>, deviceId: user.deviceId,
+        latitud: loc?.latitud ?? <span class="kw">null</span>, longitud: loc?.longitud ?? <span class="kw">null</span>,
+      }});
+      <span class="kw">await</span> Haptics.<span class="fn">notificationAsync</span>(Haptics.NotificationFeedbackType.Success);
+      <span class="kw">const</span> tipoMap: <span class="ty">Record</span>&lt;<span class="ty">string</span>, <span class="ty">string</span>&gt; = {
+        emergencia: <span class="st">"🚨 Emergencia enviada"</span>, alerta: <span class="st">"⚠️ Alerta enviada"</span>,
+        violencia: <span class="st">"🩷 Alerta de violencia enviada"</span>, accidente: <span class="st">"🚗 Alerta de accidente enviada"</span>,
+      };
+      Alert.<span class="fn">alert</span>(tipoMap[tipo] ?? <span class="st">"Alerta enviada"</span>,
+        <span class="st">"Todos los usuarios con la app han sido notificados."</span> + (loc ? <span class="st">"\n\nTu ubicación GPS fue incluida."</span> : <span class="st">""</span>));
+    } <span class="kw">catch</span> {
+      Alert.<span class="fn">alert</span>(<span class="st">"Sin conexión"</span>, <span class="st">"No se pudo conectar al servidor. Verifica tu conexión."</span>);
+    } <span class="kw">finally</span> { <span class="fn">setLoadingTipo</span>(<span class="kw">null</span>); }
+  };
+
+  <span class="kw">const</span> handleEmergencia = () => {
+    Alert.<span class="fn">alert</span>(<span class="st">"⚠️ Confirmar EMERGENCIA"</span>, <span class="st">"Se enviará notificación a TODOS los usuarios con tus datos y GPS."</span>,
+      [{ text: <span class="st">"Cancelar"</span>, style: <span class="st">"cancel"</span> }, { text: <span class="st">"ENVIAR EMERGENCIA"</span>, style: <span class="st">"destructive"</span>, onPress: () => <span class="fn">doSendAlert</span>(<span class="st">"emergencia"</span>) }]);
+  };
+  <span class="kw">const</span> handleAlerta    = () => { <span class="fn">setModalTipo</span>(<span class="st">"alerta"</span>);    <span class="fn">setModalVisible</span>(<span class="co">true</span>); };
+  <span class="kw">const</span> handleViolencia = () => {
+    Alert.<span class="fn">alert</span>(<span class="st">"🩷 Confirmar Ayuda Violencia"</span>, <span class="st">"Se notificará a todos que estás sufriendo violencia física."</span>,
+      [{ text: <span class="st">"Cancelar"</span>, style: <span class="st">"cancel"</span> }, { text: <span class="st">"ENVIAR AHORA"</span>, style: <span class="st">"destructive"</span>, onPress: () => <span class="fn">doSendAlert</span>(<span class="st">"violencia"</span>, <span class="st">"Violencia física reportada"</span>) }]);
+  };
+  <span class="kw">const</span> handleAccidente = () => { <span class="fn">setModalTipo</span>(<span class="st">"accidente"</span>); <span class="fn">setModalVisible</span>(<span class="co">true</span>); };
+  <span class="kw">const</span> handleModalSend = (mensaje: <span class="ty">string</span>) => { <span class="fn">setModalVisible</span>(<span class="co">false</span>); <span class="fn">doSendAlert</span>(modalTipo, mensaje || <span class="co">undefined</span>); };
+
+  <span class="kw">if</span> (userLoading) <span class="kw">return</span> &lt;<span class="ty">View</span> style={[styles.container, styles.centered, { backgroundColor: <span class="st">"#070710"</span> }]}&gt;&lt;<span class="ty">ActivityIndicator</span> color=<span class="st">"#E53935"</span> size=<span class="st">"large"</span> /&gt;&lt;/<span class="ty">View</span>&gt;;
+  <span class="kw">if</span> (!user) <span class="kw">return</span> &lt;<span class="ty">Redirect</span> href=<span class="st">"/"</span> /&gt;;
+
+  <span class="kw">return</span> (
+    &lt;<span class="ty">View</span> style={[styles.container, { backgroundColor: colors.background }]}&gt;
+      <span class="cm">{/* ── Header ── */}</span>
+      &lt;<span class="ty">View</span> style={[styles.header, { paddingTop: (Platform.OS === <span class="st">"web"</span> ? insets.top + <span class="nu">67</span> : insets.top) + <span class="nu">16</span>, borderBottomColor: colors.border }]}&gt;
+        &lt;<span class="ty">View</span> style={styles.headerLeft}&gt;
+          &lt;<span class="ty">Logo</span> size={<span class="nu">42</span>} /&gt;
+          &lt;<span class="ty">View</span>&gt;
+            &lt;<span class="ty">Text</span> style={[styles.appName, { color: colors.foreground }]}&gt;Alerta Emergencia&lt;/<span class="ty">Text</span>&gt;
+            &lt;<span class="ty">Text</span> style={[styles.userName, { color: colors.mutedForeground }]}&gt;{user.nombre} {user.apellido}&lt;/<span class="ty">Text</span>&gt;
+          &lt;/<span class="ty">View</span>&gt;
+        &lt;/<span class="ty">View</span>&gt;
+        &lt;<span class="ty">View</span> style={styles.headerRight}&gt;
+          &lt;<span class="ty">Pressable</span> onPress={() => router.<span class="fn">push</span>(<span class="st">"/history"</span>)} style={[styles.historyBtn, { backgroundColor: colors.secondary, borderColor: colors.border }]} hitSlop={<span class="nu">8</span>}&gt;
+            &lt;<span class="ty">Feather</span> name=<span class="st">"clock"</span> size={<span class="nu">16</span>} color={colors.mutedForeground} /&gt;
+          &lt;/<span class="ty">Pressable</span>&gt;
+          {user.fotoUri
+            ? &lt;<span class="ty">Image</span> source={{ uri: user.fotoUri }} style={styles.avatar} /&gt;
+            : &lt;<span class="ty">View</span> style={[styles.avatarPlaceholder, { backgroundColor: colors.secondary }]}&gt;
+                &lt;<span class="ty">Text</span> style={[styles.avatarInitial, { color: colors.mutedForeground }]}&gt;{user.nombre.charAt(<span class="nu">0</span>).toUpperCase()}&lt;/<span class="ty">Text</span>&gt;
+              &lt;/<span class="ty">View</span>}
+        &lt;/<span class="ty">View</span>&gt;
+      &lt;/<span class="ty">View</span>&gt;
+
+      &lt;<span class="ty">ScrollView</span> style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + <span class="nu">20</span> }]} showsVerticalScrollIndicator={<span class="co">false</span>}&gt;
+        <span class="cm">{/* Estado del sistema */}</span>
+        &lt;<span class="ty">View</span> style={[styles.statusBar, { backgroundColor: colors.card, borderColor: colors.border }]}&gt;
+          &lt;<span class="ty">View</span> style={styles.statusItem}&gt;
+            &lt;<span class="ty">Feather</span> name=<span class="st">"map-pin"</span> size={<span class="nu">14</span>} color=<span class="st">"#4CAF50"</span> /&gt;
+            &lt;<span class="ty">Text</span> style={[styles.statusText, { color: colors.mutedForeground }]}&gt;GPS activo&lt;/<span class="ty">Text</span>&gt;
+          &lt;/<span class="ty">View</span>&gt;
+          &lt;<span class="ty">View</span> style={[styles.statusDivider, { backgroundColor: colors.border }]} /&gt;
+          &lt;<span class="ty">View</span> style={styles.statusItem}&gt;
+            &lt;<span class="ty">Feather</span> name=<span class="st">"bell"</span> size={<span class="nu">14</span>} color=<span class="st">"#4CAF50"</span> /&gt;
+            &lt;<span class="ty">Text</span> style={[styles.statusText, { color: colors.mutedForeground }]}&gt;Notificaciones activas&lt;/<span class="ty">Text</span>&gt;
+          &lt;/<span class="ty">View</span>&gt;
+        &lt;/<span class="ty">View</span>&gt;
+
+        &lt;<span class="ty">Text</span> style={[styles.sectionTitle, { color: colors.mutedForeground }]}&gt;BOTONES DE EMERGENCIA&lt;/<span class="ty">Text</span>&gt;
+
+        &lt;<span class="ty">EmergencyButton</span> label=<span class="st">"Emergencia"</span> sublabel=<span class="st">"Envía alerta con todos tus datos y GPS"</span>
+          color=<span class="st">"#C62828"</span> onPress={handleEmergencia} loading={loadingTipo === <span class="st">"emergencia"</span>}
+          icon={&lt;<span class="ty">Feather</span> name=<span class="st">"alert-octagon"</span> size={<span class="nu">22</span>} color=<span class="st">"#FFFFFF"</span> /&gt;} /&gt;
+
+        &lt;<span class="ty">EmergencyButton</span> label=<span class="st">"Alerta"</span> sublabel=<span class="st">"Escribe qué está pasando antes de enviar"</span>
+          color=<span class="st">"#B45309"</span> borderColor=<span class="st">"#F59E0B"</span> onPress={handleAlerta} loading={loadingTipo === <span class="st">"alerta"</span>}
+          icon={&lt;<span class="ty">Feather</span> name=<span class="st">"alert-triangle"</span> size={<span class="nu">22</span>} color=<span class="st">"#FCD34D"</span> /&gt;} textColor=<span class="st">"#FEF3C7"</span> /&gt;
+
+        &lt;<span class="ty">EmergencyButton</span> label=<span class="st">"Ayuda Violencia"</span> sublabel=<span class="st">"Notifica que estás sufriendo violencia física"</span>
+          color=<span class="st">"#831843"</span> borderColor=<span class="st">"#EC4899"</span> onPress={handleViolencia} loading={loadingTipo === <span class="st">"violencia"</span>}
+          icon={&lt;<span class="ty">Feather</span> name=<span class="st">"heart"</span> size={<span class="nu">22</span>} color=<span class="st">"#FBCFE8"</span> /&gt;} textColor=<span class="st">"#FBCFE8"</span> /&gt;
+
+        &lt;<span class="ty">EmergencyButton</span> label=<span class="st">"Alerta Accidente"</span> sublabel=<span class="st">"Describe el accidente antes de enviar"</span>
+          color=<span class="st">"#0F172A"</span> borderColor=<span class="st">"#475569"</span> onPress={handleAccidente} loading={loadingTipo === <span class="st">"accidente"</span>}
+          icon={&lt;<span class="ty">Feather</span> name=<span class="st">"truck"</span> size={<span class="nu">22</span>} color=<span class="st">"#CBD5E1"</span> /&gt;} textColor=<span class="st">"#E2E8F0"</span> /&gt;
+
+        &lt;<span class="ty">View</span> style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}&gt;
+          &lt;<span class="ty">Feather</span> name=<span class="st">"info"</span> size={<span class="nu">16</span>} color={colors.mutedForeground} /&gt;
+          &lt;<span class="ty">Text</span> style={[styles.infoText, { color: colors.mutedForeground }]}&gt;
+            Al presionar cualquier botón, todos los usuarios con{<span class="st">" "</span>}
+            &lt;<span class="ty">Text</span> style={{ color: colors.primary }}&gt;Alerta Emergencia&lt;/<span class="ty">Text</span>&gt;{<span class="st">" "</span>}
+            instalada recibirán una notificación push — incluso si tienen la app cerrada.
+          &lt;/<span class="ty">Text</span>&gt;
+        &lt;/<span class="ty">View</span>&gt;
+      &lt;/<span class="ty">ScrollView</span>&gt;
+
+      &lt;<span class="ty">AlertModal</span> visible={modalVisible} onClose={() => <span class="fn">setModalVisible</span>(<span class="co">false</span>)} onSend={handleModalSend} tipo={modalTipo} /&gt;
+    &lt;/<span class="ty">View</span>&gt;
+  );
+}
+
+<span class="kw">const</span> styles = StyleSheet.<span class="fn">create</span>({
+  container:       { flex: <span class="nu">1</span> },
+  centered:        { alignItems: <span class="st">"center"</span>, justifyContent: <span class="st">"center"</span> },
+  header:          { flexDirection: <span class="st">"row"</span>, alignItems: <span class="st">"center"</span>, justifyContent: <span class="st">"space-between"</span>, paddingHorizontal: <span class="nu">20</span>, paddingBottom: <span class="nu">16</span>, borderBottomWidth: <span class="nu">1</span> },
+  headerLeft:      { flexDirection: <span class="st">"row"</span>, alignItems: <span class="st">"center"</span>, gap: <span class="nu">12</span> },
+  headerRight:     { flexDirection: <span class="st">"row"</span>, alignItems: <span class="st">"center"</span>, gap: <span class="nu">10</span> },
+  appName:         { fontSize: <span class="nu">16</span>, fontFamily: <span class="st">"Inter_700Bold"</span> },
+  userName:        { fontSize: <span class="nu">12</span>, fontFamily: <span class="st">"Inter_400Regular"</span>, marginTop: <span class="nu">1</span> },
+  historyBtn:      { width: <span class="nu">36</span>, height: <span class="nu">36</span>, borderRadius: <span class="nu">18</span>, borderWidth: <span class="nu">1</span>, alignItems: <span class="st">"center"</span>, justifyContent: <span class="st">"center"</span> },
+  avatar:          { width: <span class="nu">40</span>, height: <span class="nu">40</span>, borderRadius: <span class="nu">20</span> },
+  avatarPlaceholder: { width: <span class="nu">40</span>, height: <span class="nu">40</span>, borderRadius: <span class="nu">20</span>, alignItems: <span class="st">"center"</span>, justifyContent: <span class="st">"center"</span> },
+  avatarInitial:   { fontSize: <span class="nu">18</span>, fontFamily: <span class="st">"Inter_700Bold"</span> },
+  scroll:          { flex: <span class="nu">1</span> },
+  scrollContent:   { paddingHorizontal: <span class="nu">16</span>, paddingTop: <span class="nu">20</span> },
+  statusBar:       { flexDirection: <span class="st">"row"</span>, alignItems: <span class="st">"center"</span>, borderRadius: <span class="nu">12</span>, borderWidth: <span class="nu">1</span>, paddingVertical: <span class="nu">10</span>, paddingHorizontal: <span class="nu">16</span>, marginBottom: <span class="nu">24</span> },
+  statusItem:      { flexDirection: <span class="st">"row"</span>, alignItems: <span class="st">"center"</span>, gap: <span class="nu">6</span>, flex: <span class="nu">1</span> },
+  statusDivider:   { width: <span class="nu">1</span>, height: <span class="nu">20</span>, marginHorizontal: <span class="nu">12</span> },
+  statusText:      { fontSize: <span class="nu">12</span>, fontFamily: <span class="st">"Inter_400Regular"</span> },
+  sectionTitle:    { fontSize: <span class="nu">11</span>, fontFamily: <span class="st">"Inter_600SemiBold"</span>, letterSpacing: <span class="nu">1.2</span>, marginBottom: <span class="nu">12</span> },
+  infoCard:        { flexDirection: <span class="st">"row"</span>, alignItems: <span class="st">"flex-start"</span>, gap: <span class="nu">10</span>, borderRadius: <span class="nu">14</span>, borderWidth: <span class="nu">1</span>, padding: <span class="nu">14</span>, marginTop: <span class="nu">8</span> },
+  infoText:        { flex: <span class="nu">1</span>, fontSize: <span class="nu">12</span>, fontFamily: <span class="st">"Inter_400Regular"</span>, lineHeight: <span class="nu">18</span> },
+});</pre>
+    </div>
+
+    <!-- history.tsx -->
+    <div id="history" class="file-block">
+      <div class="file-header">
+        <span class="file-path">artifacts/alerta-emergencia/app/history.tsx &nbsp;—&nbsp; Historial comunitario</span>
+        <span class="file-lang">TypeScript</span>
+      </div>
+<pre><span class="kw">import</span> { useGetAlerts } <span class="kw">from</span> <span class="st">"@workspace/api-client-react"</span>;
+<span class="kw">import</span> { Feather } <span class="kw">from</span> <span class="st">"@expo/vector-icons"</span>;
+<span class="kw">import</span> { useRouter } <span class="kw">from</span> <span class="st">"expo-router"</span>;
+<span class="kw">import</span> React <span class="kw">from</span> <span class="st">"react"</span>;
+<span class="kw">import</span> { ActivityIndicator, Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } <span class="kw">from</span> <span class="st">"react-native"</span>;
+<span class="kw">import</span> { useSafeAreaInsets } <span class="kw">from</span> <span class="st">"react-native-safe-area-context"</span>;
+<span class="kw">import</span> { useColors } <span class="kw">from</span> <span class="st">"@/hooks/useColors"</span>;
+
+<span class="kw">type</span> <span class="ty">AlertTipo</span> = <span class="st">"emergencia"</span> | <span class="st">"alerta"</span> | <span class="st">"violencia"</span> | <span class="st">"accidente"</span>;
+
+<span class="kw">const</span> tipoConfig: <span class="ty">Record</span>&lt;<span class="ty">AlertTipo</span>, { label: <span class="ty">string</span>; emoji: <span class="ty">string</span>; color: <span class="ty">string</span>; bg: <span class="ty">string</span> }&gt; = {
+  emergencia: { label: <span class="st">"EMERGENCIA"</span>,     emoji: <span class="st">"🚨"</span>, color: <span class="st">"#EF4444"</span>, bg: <span class="st">"#450A0A"</span> },
+  alerta:     { label: <span class="st">"ALERTA"</span>,          emoji: <span class="st">"⚠️"</span>, color: <span class="st">"#F59E0B"</span>, bg: <span class="st">"#451A03"</span> },
+  violencia:  { label: <span class="st">"AYUDA VIOLENCIA"</span>, emoji: <span class="st">"🩷"</span>, color: <span class="st">"#EC4899"</span>, bg: <span class="st">"#4A0020"</span> },
+  accidente:  { label: <span class="st">"ALERTA ACCIDENTE"</span>,emoji: <span class="st">"🚗"</span>, color: <span class="st">"#94A3B8"</span>, bg: <span class="st">"#0F172A"</span> },
+};
+
+<span class="kw">function</span> <span class="fn">timeAgo</span>(dateStr: <span class="ty">string</span>): <span class="ty">string</span> {
+  <span class="kw">const</span> diff = Date.now() - <span class="kw">new</span> <span class="ty">Date</span>(dateStr).getTime();
+  <span class="kw">const</span> mins = Math.floor(diff / <span class="nu">60000</span>);
+  <span class="kw">if</span> (mins &lt; <span class="nu">1</span>)  <span class="kw">return</span> <span class="st">"Ahora mismo"</span>;
+  <span class="kw">if</span> (mins &lt; <span class="nu">60</span>) <span class="kw">return</span> <span class="st">`Hace ${mins} min`</span>;
+  <span class="kw">const</span> hrs  = Math.floor(mins / <span class="nu">60</span>);
+  <span class="kw">if</span> (hrs  &lt; <span class="nu">24</span>) <span class="kw">return</span> <span class="st">`Hace ${hrs} h`</span>;
+  <span class="kw">const</span> days = Math.floor(hrs / <span class="nu">24</span>);
+  <span class="kw">return</span> <span class="st">`Hace ${days} día${days > 1 ? "s" : ""}`</span>;
+}
+
+<span class="kw">function</span> <span class="fn">openMap</span>(lat: <span class="ty">number</span>, lng: <span class="ty">number</span>) {
+  <span class="kw">const</span> url = Platform.select({
+    ios:     <span class="st">`maps:0,0?q=${lat},${lng}`</span>,
+    android: <span class="st">`geo:${lat},${lng}?q=${lat},${lng}`</span>,
+    default: <span class="st">`https://www.google.com/maps?q=${lat},${lng}`</span>,
+  });
+  Linking.<span class="fn">openURL</span>(url!);
+}
+
+<span class="kw">export default function</span> <span class="fn">HistoryScreen</span>() {
+  <span class="kw">const</span> colors = <span class="fn">useColors</span>();
+  <span class="kw">const</span> router = <span class="fn">useRouter</span>();
+  <span class="kw">const</span> insets = <span class="fn">useSafeAreaInsets</span>();
+  <span class="kw">const</span> { data: alerts, isLoading, refetch, isRefetching } = <span class="fn">useGetAlerts</span>(
+    { params: { limit: <span class="nu">50</span> } }, { refetchInterval: <span class="nu">15000</span> }
+  );
+
+  <span class="kw">return</span> (
+    &lt;<span class="ty">View</span> style={[styles.container, { backgroundColor: colors.background }]}&gt;
+      &lt;<span class="ty">View</span> style={[styles.header, { paddingTop: Platform.OS === <span class="st">"web"</span> ? insets.top + <span class="nu">67</span> : insets.top + <span class="nu">16</span>, borderBottomColor: colors.border }]}&gt;
+        &lt;<span class="ty">Pressable</span> onPress={() => router.<span class="fn">back</span>()} style={styles.closeBtn} hitSlop={<span class="nu">12</span>}&gt;
+          &lt;<span class="ty">Feather</span> name=<span class="st">"x"</span> size={<span class="nu">22</span>} color={colors.mutedForeground} /&gt;
+        &lt;/<span class="ty">Pressable</span>&gt;
+        &lt;<span class="ty">View</span> style={styles.headerTitle}&gt;
+          &lt;<span class="ty">Text</span> style={[styles.title, { color: colors.foreground }]}&gt;Historial de Alertas&lt;/<span class="ty">Text</span>&gt;
+          &lt;<span class="ty">Text</span> style={[styles.subtitle, { color: colors.mutedForeground }]}&gt;Comunidad en tiempo real&lt;/<span class="ty">Text</span>&gt;
+        &lt;/<span class="ty">View</span>&gt;
+      &lt;/<span class="ty">View</span>&gt;
+
+      {isLoading ? (
+        &lt;<span class="ty">View</span> style={styles.centered}&gt;&lt;<span class="ty">ActivityIndicator</span> color={colors.primary} size=<span class="st">"large"</span> /&gt;&lt;/<span class="ty">View</span>&gt;
+      ) : !alerts || alerts.length === <span class="nu">0</span> ? (
+        &lt;<span class="ty">View</span> style={styles.centered}&gt;
+          &lt;<span class="ty">Text</span> style={styles.emptyEmoji}&gt;🛡️&lt;/<span class="ty">Text</span>&gt;
+          &lt;<span class="ty">Text</span> style={[styles.emptyTitle, { color: colors.foreground }]}&gt;Todo tranquilo&lt;/<span class="ty">Text</span>&gt;
+          &lt;<span class="ty">Text</span> style={[styles.emptyText,  { color: colors.mutedForeground }]}&gt;No hay alertas recientes en tu comunidad.&lt;/<span class="ty">Text</span>&gt;
+        &lt;/<span class="ty">View</span>&gt;
+      ) : (
+        &lt;<span class="ty">ScrollView</span> style={styles.scroll} contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + <span class="nu">20</span> }]}
+          showsVerticalScrollIndicator={<span class="co">false</span>}
+          refreshControl={&lt;<span class="ty">RefreshControl</span> refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} colors={[colors.primary]} /&gt;}&gt;
+
+          &lt;<span class="ty">Text</span> style={[styles.countLabel, { color: colors.mutedForeground }]}&gt;
+            {alerts.length} alerta{alerts.length !== <span class="nu">1</span> ? <span class="st">"s"</span> : <span class="st">""</span>} reciente{alerts.length !== <span class="nu">1</span> ? <span class="st">"s"</span> : <span class="st">""</span>}
+          &lt;/<span class="ty">Text</span>&gt;
+
+          {alerts.map((alert) => {
+            <span class="kw">const</span> cfg = tipoConfig[(alert.tipo <span class="kw">as</span> <span class="ty">AlertTipo</span>) ?? <span class="st">"emergencia"</span>] ?? tipoConfig.emergencia;
+            <span class="kw">return</span> (
+              &lt;<span class="ty">View</span> key={alert.id} style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}&gt;
+                &lt;<span class="ty">View</span> style={[styles.typeBadge, { backgroundColor: cfg.bg }]}&gt;
+                  &lt;<span class="ty">Text</span> style={styles.typeEmoji}&gt;{cfg.emoji}&lt;/<span class="ty">Text</span>&gt;
+                  &lt;<span class="ty">Text</span> style={[styles.typeLabel, { color: cfg.color }]}&gt;{cfg.label}&lt;/<span class="ty">Text</span>&gt;
+                  &lt;<span class="ty">Text</span> style={[styles.timeLabel, { color: colors.mutedForeground }]}&gt;{<span class="fn">timeAgo</span>(alert.createdAt)}&lt;/<span class="ty">Text</span>&gt;
+                &lt;/<span class="ty">View</span>&gt;
+
+                {alert.mensaje ? &lt;<span class="ty">Text</span> style={[styles.mensaje, { color: colors.foreground }]}&gt;"{alert.mensaje}"&lt;/<span class="ty">Text</span>&gt; : <span class="kw">null</span>}
+
+                {(alert.nombreUsuario || alert.direccionUsuario) && (
+                  &lt;<span class="ty">View</span> style={[styles.senderBox, { borderTopColor: colors.border }]}&gt;
+                    &lt;<span class="ty">View</span> style={styles.senderRow}&gt;
+                      &lt;<span class="ty">Feather</span> name=<span class="st">"user"</span> size={<span class="nu">13</span>} color={colors.mutedForeground} /&gt;
+                      &lt;<span class="ty">Text</span> style={[styles.senderText, { color: colors.foreground }]}&gt;{alert.nombreUsuario} {alert.apellidoUsuario}&lt;/<span class="ty">Text</span>&gt;
+                    &lt;/<span class="ty">View</span>&gt;
+                    {alert.direccionUsuario && &lt;<span class="ty">View</span> style={styles.senderRow}&gt;
+                      &lt;<span class="ty">Feather</span> name=<span class="st">"home"</span> size={<span class="nu">13</span>} color={colors.mutedForeground} /&gt;
+                      &lt;<span class="ty">Text</span> style={[styles.senderText, { color: colors.mutedForeground }]}&gt;{alert.direccionUsuario}&lt;/<span class="ty">Text</span>&gt;
+                    &lt;/<span class="ty">View</span>}
+                    {alert.telefonoUsuario && &lt;<span class="ty">Pressable</span> onPress={() => Linking.<span class="fn">openURL</span>(<span class="st">`tel:${alert.telefonoUsuario}`</span>)} style={styles.senderRow}&gt;
+                      &lt;<span class="ty">Feather</span> name=<span class="st">"phone"</span> size={<span class="nu">13</span>} color={cfg.color} /&gt;
+                      &lt;<span class="ty">Text</span> style={[styles.senderText, { color: cfg.color }]}&gt;{alert.telefonoUsuario}&lt;/<span class="ty">Text</span>&gt;
+                    &lt;/<span class="ty">Pressable</span>}
+                  &lt;/<span class="ty">View</span>&gt;
+                )}
+
+                {alert.latitud != <span class="kw">null</span> && alert.longitud != <span class="kw">null</span> && (
+                  &lt;<span class="ty">Pressable</span> style={[styles.mapButton, { borderColor: cfg.color + <span class="st">"44"</span>, backgroundColor: cfg.bg }]}
+                    onPress={() => <span class="fn">openMap</span>(alert.latitud!, alert.longitud!)}&gt;
+                    &lt;<span class="ty">Feather</span> name=<span class="st">"map-pin"</span> size={<span class="nu">14</span>} color={cfg.color} /&gt;
+                    &lt;<span class="ty">Text</span> style={[styles.mapButtonText, { color: cfg.color }]}&gt;Ver ubicación GPS en mapa&lt;/<span class="ty">Text</span>&gt;
+                    &lt;<span class="ty">Feather</span> name=<span class="st">"external-link"</span> size={<span class="nu">13</span>} color={cfg.color + <span class="st">"88"</span>} /&gt;
+                  &lt;/<span class="ty">Pressable</span>&gt;
+                )}
+              &lt;/<span class="ty">View</span>&gt;
+            );
+          })}
+        &lt;/<span class="ty">ScrollView</span>&gt;
+      )}
+    &lt;/<span class="ty">View</span>&gt;
+  );
+}
+
+<span class="kw">const</span> styles = StyleSheet.<span class="fn">create</span>({
+  container:     { flex: <span class="nu">1</span> },
+  header:        { flexDirection: <span class="st">"row"</span>, alignItems: <span class="st">"flex-end"</span>, paddingHorizontal: <span class="nu">20</span>, paddingBottom: <span class="nu">16</span>, borderBottomWidth: <span class="nu">1</span>, gap: <span class="nu">14</span> },
+  closeBtn:      { width: <span class="nu">36</span>, height: <span class="nu">36</span>, alignItems: <span class="st">"center"</span>, justifyContent: <span class="st">"center"</span>, marginBottom: <span class="nu">2</span> },
+  headerTitle:   { flex: <span class="nu">1</span> },
+  title:         { fontSize: <span class="nu">20</span>, fontFamily: <span class="st">"Inter_700Bold"</span> },
+  subtitle:      { fontSize: <span class="nu">12</span>, fontFamily: <span class="st">"Inter_400Regular"</span>, marginTop: <span class="nu">2</span> },
+  centered:      { flex: <span class="nu">1</span>, alignItems: <span class="st">"center"</span>, justifyContent: <span class="st">"center"</span>, gap: <span class="nu">12</span>, paddingHorizontal: <span class="nu">32</span> },
+  emptyEmoji:    { fontSize: <span class="nu">48</span> },
+  emptyTitle:    { fontSize: <span class="nu">20</span>, fontFamily: <span class="st">"Inter_700Bold"</span> },
+  emptyText:     { fontSize: <span class="nu">14</span>, fontFamily: <span class="st">"Inter_400Regular"</span>, textAlign: <span class="st">"center"</span>, lineHeight: <span class="nu">20</span> },
+  scroll:        { flex: <span class="nu">1</span> },
+  scrollContent: { paddingHorizontal: <span class="nu">16</span>, paddingTop: <span class="nu">16</span>, gap: <span class="nu">12</span> },
+  countLabel:    { fontSize: <span class="nu">11</span>, fontFamily: <span class="st">"Inter_600SemiBold"</span>, letterSpacing: <span class="nu">1</span>, textTransform: <span class="st">"uppercase"</span>, marginBottom: <span class="nu">4</span> },
+  card:          { borderRadius: <span class="nu">16</span>, borderWidth: <span class="nu">1</span>, overflow: <span class="st">"hidden"</span> },
+  typeBadge:     { flexDirection: <span class="st">"row"</span>, alignItems: <span class="st">"center"</span>, gap: <span class="nu">8</span>, paddingHorizontal: <span class="nu">14</span>, paddingVertical: <span class="nu">10</span> },
+  typeEmoji:     { fontSize: <span class="nu">16</span> },
+  typeLabel:     { flex: <span class="nu">1</span>, fontSize: <span class="nu">13</span>, fontFamily: <span class="st">"Inter_700Bold"</span>, letterSpacing: <span class="nu">0.5</span> },
+  timeLabel:     { fontSize: <span class="nu">11</span>, fontFamily: <span class="st">"Inter_400Regular"</span> },
+  mensaje:       { fontSize: <span class="nu">14</span>, fontFamily: <span class="st">"Inter_400Regular"</span>, fontStyle: <span class="st">"italic"</span>, paddingHorizontal: <span class="nu">14</span>, paddingVertical: <span class="nu">10</span>, lineHeight: <span class="nu">20</span> },
+  senderBox:     { borderTopWidth: <span class="nu">1</span>, paddingHorizontal: <span class="nu">14</span>, paddingVertical: <span class="nu">10</span>, gap: <span class="nu">6</span> },
+  senderRow:     { flexDirection: <span class="st">"row"</span>, alignItems: <span class="st">"center"</span>, gap: <span class="nu">8</span> },
+  senderText:    { fontSize: <span class="nu">13</span>, fontFamily: <span class="st">"Inter_400Regular"</span>, flex: <span class="nu">1</span> },
+  mapButton:     { flexDirection: <span class="st">"row"</span>, alignItems: <span class="st">"center"</span>, gap: <span class="nu">8</span>, margin: <span class="nu">12</span>, marginTop: <span class="nu">4</span>, paddingHorizontal: <span class="nu">14</span>, paddingVertical: <span class="nu">10</span>, borderRadius: <span class="nu">10</span>, borderWidth: <span class="nu">1</span> },
+  mapButtonText: { flex: <span class="nu">1</span>, fontSize: <span class="nu">13</span>, fontFamily: <span class="st">"Inter_600SemiBold"</span> },
+});</pre>
+    </div>
+
+    <!-- AppContext.tsx -->
+    <div id="context" class="file-block">
+      <div class="file-header">
+        <span class="file-path">artifacts/alerta-emergencia/context/AppContext.tsx</span>
+        <span class="file-lang">TypeScript</span>
+      </div>
+<pre><span class="kw">import</span> AsyncStorage <span class="kw">from</span> <span class="st">"@react-native-async-storage/async-storage"</span>;
+<span class="kw">import</span> React, { createContext, useContext, useState, useEffect, <span class="kw">type</span> ReactNode } <span class="kw">from</span> <span class="st">"react"</span>;
+
+<span class="kw">export interface</span> <span class="ty">UserProfile</span> {
+  deviceId:  <span class="ty">string</span>;
+  nombre:    <span class="ty">string</span>;
+  apellido:  <span class="ty">string</span>;
+  telefono:  <span class="ty">string</span>;
+  direccion: <span class="ty">string</span>;
+  fotoUri?:  <span class="ty">string</span>;
+  pushToken?: <span class="ty">string</span>;
+}
+
+<span class="kw">interface</span> <span class="ty">AppContextType</span> {
+  user:      <span class="ty">UserProfile</span> | <span class="kw">null</span>;
+  isLoading: <span class="ty">boolean</span>;
+  saveUser:  (profile: <span class="ty">UserProfile</span>) => <span class="ty">Promise</span>&lt;<span class="ty">void</span>&gt;;
+  clearUser: () => <span class="ty">Promise</span>&lt;<span class="ty">void</span>&gt;;
+}
+
+<span class="kw">const</span> AppContext = <span class="fn">createContext</span>&lt;<span class="ty">AppContextType</span>&gt;({ user: <span class="kw">null</span>, isLoading: <span class="co">true</span>, saveUser: <span class="kw">async</span> () => {}, clearUser: <span class="kw">async</span> () => {} });
+<span class="kw">const</span> USER_KEY = <span class="st">"@alerta_emergencia_user"</span>;
+
+<span class="kw">export function</span> <span class="fn">AppProvider</span>({ children }: { children: <span class="ty">ReactNode</span> }) {
+  <span class="kw">const</span> [user, setUser]         = <span class="fn">useState</span>&lt;<span class="ty">UserProfile</span> | <span class="kw">null</span>&gt;(<span class="kw">null</span>);
+  <span class="kw">const</span> [isLoading, setIsLoading] = <span class="fn">useState</span>(<span class="co">true</span>);
+
+  <span class="fn">useEffect</span>(() => { <span class="fn">loadUser</span>(); }, []);
+
+  <span class="kw">async function</span> <span class="fn">loadUser</span>() {
+    <span class="kw">try</span> {
+      <span class="kw">const</span> raw = <span class="kw">await</span> AsyncStorage.<span class="fn">getItem</span>(USER_KEY);
+      <span class="kw">if</span> (raw) <span class="fn">setUser</span>(<span class="ty">JSON</span>.<span class="fn">parse</span>(raw) <span class="kw">as</span> <span class="ty">UserProfile</span>);
+    } <span class="kw">catch</span> {}
+    <span class="kw">finally</span> { <span class="fn">setIsLoading</span>(<span class="co">false</span>); }
+  }
+
+  <span class="kw">async function</span> <span class="fn">saveUser</span>(profile: <span class="ty">UserProfile</span>) {
+    <span class="kw">await</span> AsyncStorage.<span class="fn">setItem</span>(USER_KEY, JSON.<span class="fn">stringify</span>(profile));
+    <span class="fn">setUser</span>(profile);
+  }
+
+  <span class="kw">async function</span> <span class="fn">clearUser</span>() {
+    <span class="kw">await</span> AsyncStorage.<span class="fn">removeItem</span>(USER_KEY);
+    <span class="fn">setUser</span>(<span class="kw">null</span>);
+  }
+
+  <span class="kw">return</span> (
+    &lt;<span class="ty">AppContext.Provider</span> value={{ user, isLoading, saveUser, clearUser }}&gt;
+      {children}
+    &lt;/<span class="ty">AppContext.Provider</span>&gt;
+  );
+}
+
+<span class="kw">export function</span> <span class="fn">useApp</span>() { <span class="kw">return</span> <span class="fn">useContext</span>(AppContext); }
+
+<span class="kw">export function</span> <span class="fn">generateDeviceId</span>(): <span class="ty">string</span> {
+  <span class="kw">return</span> Date.now().<span class="fn">toString</span>() + Math.random().<span class="fn">toString</span>(<span class="nu">36</span>).<span class="fn">substring</span>(<span class="nu">2</span>, <span class="nu">11</span>);
+}</pre>
+    </div>
+
+    <!-- Logo.tsx -->
+    <div id="logo" class="file-block">
+      <div class="file-header">
+        <span class="file-path">artifacts/alerta-emergencia/components/Logo.tsx</span>
+        <span class="file-lang">TypeScript</span>
+      </div>
+<pre><span class="kw">import</span> React <span class="kw">from</span> <span class="st">"react"</span>;
+<span class="kw">import</span> { View } <span class="kw">from</span> <span class="st">"react-native"</span>;
+<span class="kw">import</span> Svg, { Circle, Rect, Defs, RadialGradient, Stop } <span class="kw">from</span> <span class="st">"react-native-svg"</span>;
+
+<span class="kw">export function</span> <span class="fn">Logo</span>({ size = <span class="nu">100</span> }: { size?: <span class="ty">number</span> }) {
+  <span class="kw">const</span> s  = size, cx = s / <span class="nu">2</span>, cy = s / <span class="nu">2</span>, r  = s / <span class="nu">2</span> - <span class="nu">2</span>;
+  <span class="kw">const</span> barW = s * <span class="nu">0.12</span>, barH = s * <span class="nu">0.52</span>;
+
+  <span class="kw">return</span> (
+    &lt;<span class="ty">View</span> style={{ width: size, height: size }}&gt;
+      &lt;<span class="ty">Svg</span> width={s} height={s} viewBox={`0 0 ${s} ${s}`}&gt;
+        &lt;<span class="ty">Defs</span>&gt;
+          &lt;<span class="ty">RadialGradient</span> id=<span class="st">"bg"</span> cx=<span class="st">"50%"</span> cy=<span class="st">"40%"</span> r=<span class="st">"60%"</span>&gt;
+            &lt;<span class="ty">Stop</span> offset=<span class="st">"0%"</span>   stopColor=<span class="st">"#1A0A14"</span> /&gt;
+            &lt;<span class="ty">Stop</span> offset=<span class="st">"100%"</span> stopColor=<span class="st">"#070710"</span> /&gt;
+          &lt;/<span class="ty">RadialGradient</span>&gt;
+        &lt;/<span class="ty">Defs</span>&gt;
+
+        <span class="cm">{/* Fondo */}</span>
+        &lt;<span class="ty">Circle</span> cx={cx} cy={cy} r={r} fill=<span class="st">"url(#bg)"</span> /&gt;
+
+        <span class="cm">{/* Borde exterior */}</span>
+        &lt;<span class="ty">Circle</span> cx={cx} cy={cy} r={r} fill=<span class="st">"none"</span> stroke=<span class="st">"#E53935"</span> strokeWidth={s * <span class="nu">0.025</span>} opacity={<span class="nu">0.9</span>} /&gt;
+
+        <span class="cm">{/* Ondas de señal */}</span>
+        &lt;<span class="ty">Circle</span> cx={cx} cy={cy} r={r * <span class="nu">0.88</span>} fill=<span class="st">"none"</span> stroke=<span class="st">"#E53935"</span> strokeWidth={s * <span class="nu">0.012</span>} opacity={<span class="nu">0.25</span>} strokeDasharray={`${s*<span class="nu">0.06</span>} ${s*<span class="nu">0.04</span>}`} /&gt;
+        &lt;<span class="ty">Circle</span> cx={cx} cy={cy} r={r * <span class="nu">0.72</span>} fill=<span class="st">"none"</span> stroke=<span class="st">"#E53935"</span> strokeWidth={s * <span class="nu">0.015</span>} opacity={<span class="nu">0.4</span>}  strokeDasharray={`${s*<span class="nu">0.08</span>} ${s*<span class="nu">0.04</span>}`} /&gt;
+
+        <span class="cm">{/* Cruz — vertical */}</span>
+        &lt;<span class="ty">Rect</span> x={cx - barW/<span class="nu">2</span>} y={cy - barH/<span class="nu">2</span>} width={barW} height={barH} rx={barW * <span class="nu">0.3</span>} fill=<span class="st">"#E53935"</span> /&gt;
+        <span class="cm">{/* Cruz — horizontal */}</span>
+        &lt;<span class="ty">Rect</span> x={cx - barH/<span class="nu">2</span>} y={cy - barW/<span class="nu">2</span>} width={barH}  height={barW} rx={barW * <span class="nu">0.3</span>} fill=<span class="st">"#E53935"</span> /&gt;
+      &lt;/<span class="ty">Svg</span>&gt;
+    &lt;/<span class="ty">View</span>&gt;
+  );
+}</pre>
+    </div>
+
+    <!-- EmergencyButton.tsx -->
+    <div id="emergencybutton" class="file-block">
+      <div class="file-header">
+        <span class="file-path">artifacts/alerta-emergencia/components/EmergencyButton.tsx</span>
+        <span class="file-lang">TypeScript</span>
+      </div>
+<pre><span class="kw">import</span> React <span class="kw">from</span> <span class="st">"react"</span>;
+<span class="kw">import</span> { Pressable, Text, StyleSheet, View, ActivityIndicator } <span class="kw">from</span> <span class="st">"react-native"</span>;
+<span class="kw">import</span> Animated, { useSharedValue, useAnimatedStyle, withSpring, withSequence, withTiming } <span class="kw">from</span> <span class="st">"react-native-reanimated"</span>;
+<span class="kw">import</span> * <span class="kw">as</span> Haptics <span class="kw">from</span> <span class="st">"expo-haptics"</span>;
+
+<span class="kw">interface</span> <span class="ty">EmergencyButtonProps</span> {
+  label:       <span class="ty">string</span>;
+  sublabel:    <span class="ty">string</span>;
+  color:       <span class="ty">string</span>;
+  borderColor?: <span class="ty">string</span>;
+  textColor?:  <span class="ty">string</span>;
+  onPress:     () => <span class="ty">void</span>;
+  loading?:    <span class="ty">boolean</span>;
+  icon:        React.<span class="ty">ReactNode</span>;
+}
+
+<span class="kw">export function</span> <span class="fn">EmergencyButton</span>({ label, sublabel, color, borderColor, textColor = <span class="st">"#FFFFFF"</span>, onPress, loading = <span class="co">false</span>, icon }: <span class="ty">EmergencyButtonProps</span>) {
+  <span class="kw">const</span> scale   = <span class="fn">useSharedValue</span>(<span class="nu">1</span>);
+  <span class="kw">const</span> opacity = <span class="fn">useSharedValue</span>(<span class="nu">1</span>);
+
+  <span class="kw">const</span> animStyle = <span class="fn">useAnimatedStyle</span>(() => ({
+    transform: [{ scale: scale.value }],
+    opacity: opacity.value,
+  }));
+
+  <span class="kw">const</span> handlePress = <span class="kw">async</span> () => {
+    <span class="kw">if</span> (loading) <span class="kw">return</span>;
+    scale.value = <span class="fn">withSequence</span>(
+      <span class="fn">withSpring</span>(<span class="nu">0.96</span>, { damping: <span class="nu">10</span>, stiffness: <span class="nu">300</span> }),
+      <span class="fn">withSpring</span>(<span class="nu">1</span>,    { damping: <span class="nu">10</span>, stiffness: <span class="nu">300</span> })
+    );
+    <span class="kw">await</span> Haptics.<span class="fn">impactAsync</span>(Haptics.ImpactFeedbackStyle.Heavy);
+    <span class="fn">onPress</span>();
+  };
+
+  <span class="kw">return</span> (
+    &lt;<span class="ty">Animated.View</span> style={animStyle}&gt;
+      &lt;<span class="ty">Pressable</span> onPress={handlePress}
+        style={[styles.button, { backgroundColor: color, borderColor: borderColor ?? color, borderWidth: borderColor ? <span class="nu">1.5</span> : <span class="nu">0</span> }]}
+        disabled={loading}&gt;
+        &lt;<span class="ty">View</span> style={styles.iconContainer}&gt;{icon}&lt;/<span class="ty">View</span>&gt;
+        &lt;<span class="ty">View</span> style={styles.textContainer}&gt;
+          &lt;<span class="ty">Text</span> style={[styles.label,    { color: textColor }]}&gt;{label}&lt;/<span class="ty">Text</span>&gt;
+          &lt;<span class="ty">Text</span> style={[styles.sublabel, { color: textColor + <span class="st">"BB"</span> }]}&gt;{sublabel}&lt;/<span class="ty">Text</span>&gt;
+        &lt;/<span class="ty">View</span>&gt;
+        {loading && &lt;<span class="ty">ActivityIndicator</span> size=<span class="st">"small"</span> color={textColor} style={styles.loader} /&gt;}
+      &lt;/<span class="ty">Pressable</span>&gt;
+    &lt;/<span class="ty">Animated.View</span>&gt;
+  );
+}
+
+<span class="kw">const</span> styles = StyleSheet.<span class="fn">create</span>({
+  button:        { flexDirection: <span class="st">"row"</span>, alignItems: <span class="st">"center"</span>, paddingVertical: <span class="nu">20</span>, paddingHorizontal: <span class="nu">22</span>, borderRadius: <span class="nu">18</span>, marginBottom: <span class="nu">12</span>, minHeight: <span class="nu">80</span> },
+  iconContainer: { width: <span class="nu">44</span>, height: <span class="nu">44</span>, borderRadius: <span class="nu">22</span>, backgroundColor: <span class="st">"rgba(0,0,0,0.25)"</span>, alignItems: <span class="st">"center"</span>, justifyContent: <span class="st">"center"</span>, marginRight: <span class="nu">16</span> },
+  textContainer: { flex: <span class="nu">1</span> },
+  label:         { fontSize: <span class="nu">18</span>, fontFamily: <span class="st">"Inter_700Bold"</span>, letterSpacing: <span class="nu">0.5</span> },
+  sublabel:      { fontSize: <span class="nu">12</span>, fontFamily: <span class="st">"Inter_400Regular"</span>, marginTop: <span class="nu">2</span> },
+  loader:        { marginLeft: <span class="nu">8</span> },
+});</pre>
+    </div>
+
+    <!-- AlertModal.tsx -->
+    <div id="alertmodal" class="file-block">
+      <div class="file-header">
+        <span class="file-path">artifacts/alerta-emergencia/components/AlertModal.tsx</span>
+        <span class="file-lang">TypeScript</span>
+      </div>
+<pre><span class="kw">import</span> React, { useState } <span class="kw">from</span> <span class="st">"react"</span>;
+<span class="kw">import</span> { Modal, View, Text, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform } <span class="kw">from</span> <span class="st">"react-native"</span>;
+<span class="kw">import</span> { useColors } <span class="kw">from</span> <span class="st">"@/hooks/useColors"</span>;
+
+<span class="kw">interface</span> <span class="ty">AlertModalProps</span> {
+  visible: <span class="ty">boolean</span>;
+  onClose: () => <span class="ty">void</span>;
+  onSend:  (mensaje: <span class="ty">string</span>) => <span class="ty">void</span>;
+  tipo:    <span class="st">"alerta"</span> | <span class="st">"accidente"</span>;
+}
+
+<span class="kw">const</span> tipoConfig = {
+  alerta:   { color: <span class="st">"#E65100"</span>, accentColor: <span class="st">"#FF9800"</span>, title: <span class="st">"⚠️  Alerta"</span>,           placeholder: <span class="st">"Describe la emergencia..."</span>,  hint: <span class="st">"¿Qué está sucediendo? Todos los usuarios recibirán esta información."</span> },
+  accidente: { color: <span class="st">"#1A1A2E"</span>, accentColor: <span class="st">"#607D8B"</span>, title: <span class="st">"🚗  Alerta Accidente"</span>, placeholder: <span class="st">"Describe el accidente..."</span>,   hint: <span class="st">"Cuéntanos qué pasó. Tu información de contacto se compartirá automáticamente."</span> },
+};
+
+<span class="kw">export function</span> <span class="fn">AlertModal</span>({ visible, onClose, onSend, tipo }: <span class="ty">AlertModalProps</span>) {
+  <span class="kw">const</span> colors = <span class="fn">useColors</span>();
+  <span class="kw">const</span> [text, setText] = <span class="fn">useState</span>(<span class="st">""</span>);
+  <span class="kw">const</span> config = tipoConfig[tipo];
+
+  <span class="kw">return</span> (
+    &lt;<span class="ty">Modal</span> visible={visible} transparent animationType=<span class="st">"slide"</span> onRequestClose={() => { <span class="fn">setText</span>(<span class="st">""</span>); <span class="fn">onClose</span>(); }}&gt;
+      &lt;<span class="ty">KeyboardAvoidingView</span> style={styles.overlay} behavior={Platform.OS === <span class="st">"ios"</span> ? <span class="st">"padding"</span> : <span class="st">"height"</span>}&gt;
+        &lt;<span class="ty">Pressable</span> style={styles.backdrop} onPress={() => { <span class="fn">setText</span>(<span class="st">""</span>); <span class="fn">onClose</span>(); }} /&gt;
+        &lt;<span class="ty">View</span> style={[styles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}&gt;
+          &lt;<span class="ty">View</span> style={[styles.handle, { backgroundColor: colors.border }]} /&gt;
+
+          &lt;<span class="ty">Text</span> style={[styles.title, { color: config.accentColor }]}&gt;{config.title}&lt;/<span class="ty">Text</span>&gt;
+          &lt;<span class="ty">Text</span> style={[styles.hint,  { color: colors.mutedForeground }]}&gt;{config.hint}&lt;/<span class="ty">Text</span>&gt;
+
+          &lt;<span class="ty">TextInput</span>
+            style={[styles.input, { backgroundColor: colors.input, color: colors.foreground, borderColor: colors.border }]}
+            placeholder={config.placeholder} placeholderTextColor={colors.mutedForeground}
+            value={text} onChangeText={setText} multiline numberOfLines={<span class="nu">4</span>} textAlignVertical=<span class="st">"top"</span> autoFocus /&gt;
+
+          &lt;<span class="ty">View</span> style={styles.buttons}&gt;
+            &lt;<span class="ty">Pressable</span> style={[styles.cancelBtn, { borderColor: colors.border }]} onPress={() => { <span class="fn">setText</span>(<span class="st">""</span>); <span class="fn">onClose</span>(); }}&gt;
+              &lt;<span class="ty">Text</span> style={[styles.cancelText, { color: colors.mutedForeground }]}&gt;Cancelar&lt;/<span class="ty">Text</span>&gt;
+            &lt;/<span class="ty">Pressable</span>&gt;
+            &lt;<span class="ty">Pressable</span> style={[styles.sendBtn, { backgroundColor: config.accentColor }]} onPress={() => { <span class="fn">onSend</span>(text.trim()); <span class="fn">setText</span>(<span class="st">""</span>); }}&gt;
+              &lt;<span class="ty">Text</span> style={styles.sendText}&gt;Enviar Alerta&lt;/<span class="ty">Text</span>&gt;
+            &lt;/<span class="ty">Pressable</span>&gt;
+          &lt;/<span class="ty">View</span>&gt;
+        &lt;/<span class="ty">View</span>&gt;
+      &lt;/<span class="ty">KeyboardAvoidingView</span>&gt;
+    &lt;/<span class="ty">Modal</span>&gt;
+  );
+}
+
+<span class="kw">const</span> styles = StyleSheet.<span class="fn">create</span>({
+  overlay:    { flex: <span class="nu">1</span>, justifyContent: <span class="st">"flex-end"</span> },
+  backdrop:   { ...StyleSheet.absoluteFillObject, backgroundColor: <span class="st">"rgba(0,0,0,0.7)"</span> },
+  sheet:      { borderTopLeftRadius: <span class="nu">24</span>, borderTopRightRadius: <span class="nu">24</span>, borderWidth: <span class="nu">1</span>, padding: <span class="nu">24</span>, paddingBottom: <span class="nu">40</span> },
+  handle:     { width: <span class="nu">40</span>, height: <span class="nu">4</span>, borderRadius: <span class="nu">2</span>, alignSelf: <span class="st">"center"</span>, marginBottom: <span class="nu">20</span> },
+  title:      { fontSize: <span class="nu">20</span>, fontFamily: <span class="st">"Inter_700Bold"</span>, marginBottom: <span class="nu">8</span> },
+  hint:       { fontSize: <span class="nu">13</span>, fontFamily: <span class="st">"Inter_400Regular"</span>, marginBottom: <span class="nu">16</span>, lineHeight: <span class="nu">18</span> },
+  input:      { borderRadius: <span class="nu">12</span>, borderWidth: <span class="nu">1</span>, padding: <span class="nu">14</span>, fontSize: <span class="nu">15</span>, fontFamily: <span class="st">"Inter_400Regular"</span>, minHeight: <span class="nu">100</span>, marginBottom: <span class="nu">20</span> },
+  buttons:    { flexDirection: <span class="st">"row"</span>, gap: <span class="nu">12</span> },
+  cancelBtn:  { flex: <span class="nu">1</span>, paddingVertical: <span class="nu">14</span>, borderRadius: <span class="nu">12</span>, borderWidth: <span class="nu">1</span>, alignItems: <span class="st">"center"</span> },
+  cancelText: { fontFamily: <span class="st">"Inter_600SemiBold"</span>, fontSize: <span class="nu">15</span> },
+  sendBtn:    { flex: <span class="nu">2</span>, paddingVertical: <span class="nu">14</span>, borderRadius: <span class="nu">12</span>, alignItems: <span class="st">"center"</span> },
+  sendText:   { color: <span class="st">"#FFFFFF"</span>, fontFamily: <span class="st">"Inter_700Bold"</span>, fontSize: <span class="nu">15</span> },
+});</pre>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════
+       SECCIÓN 2 — API SERVER
+  ════════════════════════════════════════════ -->
+  <div class="section">
+    <h2 class="section-title">
+      🖥️ API Server — Express 5
+      <span class="badge badge-api">Backend</span>
+    </h2>
+
+    <!-- Endpoints summary -->
+    <table class="api-table">
+      <tr><th>Método</th><th>Ruta</th><th>Descripción</th></tr>
+      <tr><td><span class="method m-post">POST</span></td><td><code>/api/users/register</code></td><td>Registra o actualiza usuario (upsert por deviceId)</td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td><code>/api/users/:deviceId</code></td><td>Busca usuario por ID de dispositivo</td></tr>
+      <tr><td><span class="method m-get">GET</span></td><td><code>/api/alerts?limit=50</code></td><td>Lista las últimas alertas con datos del emisor (JOIN)</td></tr>
+      <tr><td><span class="method m-post">POST</span></td><td><code>/api/alerts</code></td><td>Guarda alerta y envía push a todos los usuarios registrados</td></tr>
+    </table>
+
+    <!-- alerts.ts -->
+    <div id="api-alerts" class="file-block">
+      <div class="file-header">
+        <span class="file-path">artifacts/api-server/src/routes/alerts.ts</span>
+        <span class="file-lang">TypeScript</span>
+      </div>
+<pre><span class="kw">import</span> { Router } <span class="kw">from</span> <span class="st">"express"</span>;
+<span class="kw">import</span> { db } <span class="kw">from</span> <span class="st">"@workspace/db"</span>;
+<span class="kw">import</span> { usersTable, alertsTable } <span class="kw">from</span> <span class="st">"@workspace/db"</span>;
+<span class="kw">import</span> { eq, desc } <span class="kw">from</span> <span class="st">"drizzle-orm"</span>;
+<span class="kw">import</span> { z } <span class="kw">from</span> <span class="st">"zod"</span>;
+<span class="kw">import</span> { Expo } <span class="kw">from</span> <span class="st">"expo-server-sdk"</span>;
+
+<span class="kw">const</span> expo   = <span class="kw">new</span> <span class="ty">Expo</span>();
+<span class="kw">const</span> router = <span class="fn">Router</span>();
+
+<span class="kw">const</span> alertSchema = z.object({
+  tipo:     z.enum([<span class="st">"emergencia"</span>, <span class="st">"alerta"</span>, <span class="st">"violencia"</span>, <span class="st">"accidente"</span>]),
+  mensaje:  z.string().nullable().optional(),
+  deviceId: z.string(),
+  latitud:  z.number().nullable().optional(),
+  longitud: z.number().nullable().optional(),
+});
+
+<span class="kw">const</span> tipoLabel: <span class="ty">Record</span>&lt;<span class="ty">string</span>, <span class="ty">string</span>&gt; = {
+  emergencia: <span class="st">"EMERGENCIA"</span>, alerta: <span class="st">"ALERTA"</span>, violencia: <span class="st">"AYUDA VIOLENCIA"</span>, accidente: <span class="st">"ALERTA ACCIDENTE"</span>,
+};
+<span class="kw">const</span> tipoEmoji: <span class="ty">Record</span>&lt;<span class="ty">string</span>, <span class="ty">string</span>&gt; = {
+  emergencia: <span class="st">"🚨"</span>, alerta: <span class="st">"⚠️"</span>, violencia: <span class="st">"🩷"</span>, accidente: <span class="st">"🚗"</span>,
+};
+
+<span class="cm">// GET /api/alerts — últimas alertas con datos del emisor</span>
+router.<span class="fn">get</span>(<span class="st">"/alerts"</span>, <span class="kw">async</span> (req, res) => {
+  <span class="kw">const</span> limit  = Math.min(Number(req.query.limit) || <span class="nu">50</span>, <span class="nu">100</span>);
+  <span class="kw">const</span> alerts = <span class="kw">await</span> db
+    .<span class="fn">select</span>({
+      id: alertsTable.id, tipo: alertsTable.tipo, mensaje: alertsTable.mensaje,
+      latitud: alertsTable.latitud, longitud: alertsTable.longitud, createdAt: alertsTable.createdAt,
+      nombreUsuario:    usersTable.nombre,    apellidoUsuario:  usersTable.apellido,
+      telefonoUsuario:  usersTable.telefono,  direccionUsuario: usersTable.direccion,
+    })
+    .<span class="fn">from</span>(alertsTable)
+    .<span class="fn">leftJoin</span>(usersTable, eq(alertsTable.deviceId, usersTable.deviceId))
+    .<span class="fn">orderBy</span>(desc(alertsTable.createdAt))
+    .<span class="fn">limit</span>(limit);
+  res.<span class="fn">json</span>(alerts);
+});
+
+<span class="cm">// POST /api/alerts — guarda alerta y hace broadcast de push a todos</span>
+router.<span class="fn">post</span>(<span class="st">"/alerts"</span>, <span class="kw">async</span> (req, res) => {
+  <span class="kw">const</span> body = alertSchema.<span class="fn">parse</span>(req.body);
+  <span class="kw">const</span> id   = Date.now().<span class="fn">toString</span>() + Math.random().<span class="fn">toString</span>(<span class="nu">36</span>).<span class="fn">substring</span>(<span class="nu">2</span>, <span class="nu">9</span>);
+
+  <span class="kw">const</span> senders = <span class="kw">await</span> db.select().<span class="fn">from</span>(usersTable).<span class="fn">where</span>(eq(usersTable.deviceId, body.deviceId)).<span class="fn">limit</span>(<span class="nu">1</span>);
+  <span class="kw">const</span> sender  = senders[<span class="nu">0</span>] ?? <span class="kw">null</span>;
+
+  <span class="kw">await</span> db.insert(alertsTable).values({ id, tipo: body.tipo, mensaje: body.mensaje ?? <span class="kw">null</span>, deviceId: body.deviceId, latitud: body.latitud ?? <span class="kw">null</span>, longitud: body.longitud ?? <span class="kw">null</span> });
+
+  <span class="cm">// Broadcast push a todos los usuarios registrados</span>
+  <span class="kw">const</span> allUsers     = <span class="kw">await</span> db.select().<span class="fn">from</span>(usersTable);
+  <span class="kw">const</span> validTokens  = allUsers.<span class="fn">filter</span>((u) => u.pushToken && Expo.<span class="fn">isExpoPushToken</span>(u.pushToken)).<span class="fn">map</span>((u) => u.pushToken!);
+
+  <span class="kw">const</span> senderName   = sender ? <span class="st">`${sender.nombre} ${sender.apellido}`</span> : <span class="st">"Un usuario"</span>;
+  <span class="kw">const</span> locationText = body.latitud && body.longitud ? <span class="st">" · GPS activo"</span> : <span class="st">""</span>;
+  <span class="kw">const</span> label        = tipoLabel[body.tipo] ?? body.tipo.<span class="fn">toUpperCase</span>();
+  <span class="kw">const</span> emoji        = tipoEmoji[body.tipo] ?? <span class="st">"🚨"</span>;
+  <span class="kw">const</span> notifBody    = body.mensaje || <span class="st">`${senderName} necesita ayuda · ${label.toLowerCase()}${locationText}`</span>;
+
+  <span class="kw">const</span> messages = validTokens.<span class="fn">map</span>((token) => ({
+    to: token, sound: <span class="st">"default"</span> <span class="kw">as const</span>, title: <span class="st">`${emoji} ${label}`</span>, body: notifBody,
+    data: { tipo: body.tipo, alertId: id, senderName, direccion: sender?.direccion ?? <span class="kw">null</span>, telefono: sender?.telefono ?? <span class="kw">null</span>, latitud: body.latitud ?? <span class="kw">null</span>, longitud: body.longitud ?? <span class="kw">null</span> },
+    priority: <span class="st">"high"</span> <span class="kw">as const</span>, channelId: <span class="st">"emergency-alerts"</span>,
+  }));
+
+  <span class="kw">let</span> notificacionesEnviadas = <span class="nu">0</span>;
+  <span class="kw">if</span> (messages.length > <span class="nu">0</span>) {
+    <span class="kw">const</span> chunks = expo.<span class="fn">chunkPushNotifications</span>(messages);
+    <span class="kw">for</span> (<span class="kw">const</span> chunk <span class="kw">of</span> chunks) {
+      <span class="kw">try</span> { <span class="kw">await</span> expo.<span class="fn">sendPushNotificationsAsync</span>(chunk); notificacionesEnviadas += chunk.length; }
+      <span class="kw">catch</span> {}
+    }
+  }
+
+  res.<span class="fn">json</span>({ success: <span class="co">true</span>, alertId: id, notificacionesEnviadas });
+});
+
+<span class="kw">export default</span> router;</pre>
+    </div>
+
+    <!-- users.ts -->
+    <div id="api-users" class="file-block">
+      <div class="file-header">
+        <span class="file-path">artifacts/api-server/src/routes/users.ts</span>
+        <span class="file-lang">TypeScript</span>
+      </div>
+<pre><span class="kw">import</span> { Router } <span class="kw">from</span> <span class="st">"express"</span>;
+<span class="kw">import</span> { db } <span class="kw">from</span> <span class="st">"@workspace/db"</span>;
+<span class="kw">import</span> { usersTable } <span class="kw">from</span> <span class="st">"@workspace/db"</span>;
+<span class="kw">import</span> { eq } <span class="kw">from</span> <span class="st">"drizzle-orm"</span>;
+<span class="kw">import</span> { z } <span class="kw">from</span> <span class="st">"zod"</span>;
+
+<span class="kw">const</span> router = <span class="fn">Router</span>();
+
+<span class="kw">const</span> registerSchema = z.object({
+  deviceId:  z.string(),
+  nombre:    z.string(),
+  apellido:  z.string(),
+  telefono:  z.string(),
+  direccion: z.string(),
+  pushToken: z.string().nullable().optional(),
+});
+
+<span class="cm">// POST /api/users/register — upsert por deviceId</span>
+router.<span class="fn">post</span>(<span class="st">"/users/register"</span>, <span class="kw">async</span> (req, res) => {
+  <span class="kw">const</span> body = registerSchema.<span class="fn">parse</span>(req.body);
+  <span class="kw">const</span> id   = Date.now().<span class="fn">toString</span>() + Math.random().<span class="fn">toString</span>(<span class="nu">36</span>).<span class="fn">substring</span>(<span class="nu">2</span>, <span class="nu">9</span>);
+
+  <span class="kw">const</span> existing = <span class="kw">await</span> db.select().<span class="fn">from</span>(usersTable).<span class="fn">where</span>(eq(usersTable.deviceId, body.deviceId)).<span class="fn">limit</span>(<span class="nu">1</span>);
+
+  <span class="kw">if</span> (existing.length > <span class="nu">0</span>) {
+    <span class="kw">const</span> [updated] = <span class="kw">await</span> db.update(usersTable)
+      .<span class="fn">set</span>({ nombre: body.nombre, apellido: body.apellido, telefono: body.telefono, direccion: body.direccion, pushToken: body.pushToken ?? <span class="kw">null</span> })
+      .<span class="fn">where</span>(eq(usersTable.deviceId, body.deviceId))
+      .<span class="fn">returning</span>();
+    res.<span class="fn">json</span>(updated); <span class="kw">return</span>;
+  }
+
+  <span class="kw">const</span> [user] = <span class="kw">await</span> db.insert(usersTable)
+    .<span class="fn">values</span>({ id, deviceId: body.deviceId, nombre: body.nombre, apellido: body.apellido, telefono: body.telefono, direccion: body.direccion, pushToken: body.pushToken ?? <span class="kw">null</span> })
+    .<span class="fn">returning</span>();
+  res.<span class="fn">json</span>(user);
+});
+
+<span class="cm">// GET /api/users/:deviceId</span>
+router.<span class="fn">get</span>(<span class="st">"/users/:deviceId"</span>, <span class="kw">async</span> (req, res) => {
+  <span class="kw">const</span> users = <span class="kw">await</span> db.select().<span class="fn">from</span>(usersTable).<span class="fn">where</span>(eq(usersTable.deviceId, req.params.deviceId)).<span class="fn">limit</span>(<span class="nu">1</span>);
+  <span class="kw">if</span> (users.length === <span class="nu">0</span>) { res.<span class="fn">status</span>(<span class="nu">404</span>).<span class="fn">json</span>({ error: <span class="st">"User not found"</span> }); <span class="kw">return</span>; }
+  res.<span class="fn">json</span>(users[<span class="nu">0</span>]);
+});
+
+<span class="kw">export default</span> router;</pre>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════
+       SECCIÓN 3 — BASE DE DATOS
+  ════════════════════════════════════════════ -->
+  <div class="section">
+    <h2 class="section-title">
+      🗄️ Base de Datos — Drizzle ORM + PostgreSQL
+      <span class="badge badge-db">Database</span>
+    </h2>
+
+    <div id="schema" class="file-block">
+      <div class="file-header">
+        <span class="file-path">lib/db/src/schema/users.ts</span>
+        <span class="file-lang">TypeScript</span>
+      </div>
+<pre><span class="kw">import</span> { pgTable, text, real, timestamp } <span class="kw">from</span> <span class="st">"drizzle-orm/pg-core"</span>;
+<span class="kw">import</span> { createInsertSchema } <span class="kw">from</span> <span class="st">"drizzle-zod"</span>;
+<span class="kw">import</span> { z } <span class="kw">from</span> <span class="st">"zod/v4"</span>;
+
+<span class="kw">export const</span> usersTable = <span class="fn">pgTable</span>(<span class="st">"users"</span>, {
+  id:        text(<span class="st">"id"</span>).<span class="fn">primaryKey</span>(),
+  deviceId:  text(<span class="st">"device_id"</span>).<span class="fn">notNull</span>().<span class="fn">unique</span>(),
+  nombre:    text(<span class="st">"nombre"</span>).<span class="fn">notNull</span>(),
+  apellido:  text(<span class="st">"apellido"</span>).<span class="fn">notNull</span>(),
+  telefono:  text(<span class="st">"telefono"</span>).<span class="fn">notNull</span>(),
+  direccion: text(<span class="st">"direccion"</span>).<span class="fn">notNull</span>(),
+  pushToken: text(<span class="st">"push_token"</span>),
+  createdAt: <span class="fn">timestamp</span>(<span class="st">"created_at"</span>).<span class="fn">defaultNow</span>().<span class="fn">notNull</span>(),
+});
+
+<span class="kw">export const</span> alertsTable = <span class="fn">pgTable</span>(<span class="st">"alerts"</span>, {
+  id:        text(<span class="st">"id"</span>).<span class="fn">primaryKey</span>(),
+  tipo:      text(<span class="st">"tipo"</span>).<span class="fn">notNull</span>(),         <span class="cm">// "emergencia" | "alerta" | "violencia" | "accidente"</span>
+  mensaje:   text(<span class="st">"mensaje"</span>),               <span class="cm">// Texto libre, opcional</span>
+  deviceId:  text(<span class="st">"device_id"</span>).<span class="fn">notNull</span>(),  <span class="cm">// FK lógica → users.device_id</span>
+  latitud:   <span class="fn">real</span>(<span class="st">"latitud"</span>),              <span class="cm">// GPS (nullable)</span>
+  longitud:  <span class="fn">real</span>(<span class="st">"longitud"</span>),
+  createdAt: <span class="fn">timestamp</span>(<span class="st">"created_at"</span>).<span class="fn">defaultNow</span>().<span class="fn">notNull</span>(),
+});
+
+<span class="kw">export const</span> insertUserSchema  = <span class="fn">createInsertSchema</span>(usersTable).<span class="fn">omit</span>({ createdAt: <span class="co">true</span> });
+<span class="kw">export const</span> insertAlertSchema = <span class="fn">createInsertSchema</span>(alertsTable);
+
+<span class="kw">export type</span> <span class="ty">InsertUser</span> = z.infer&lt;<span class="kw">typeof</span> insertUserSchema&gt;;
+<span class="kw">export type</span> <span class="ty">User</span>       = <span class="kw">typeof</span> usersTable.$inferSelect;
+<span class="kw">export type</span> <span class="ty">Alert</span>      = <span class="kw">typeof</span> alertsTable.$inferSelect;</pre>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<footer>
+  <p>Alerta Emergencia · por lucas ojeda · generado el 4 de julio de 2026</p>
+</footer>
+
+<script>
+function downloadPage() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([document.documentElement.outerHTML], { type: 'text/html' }));
+  a.download = 'alerta-emergencia-codigo.html';
+  a.click();
+}
+</script>
+</body>
+</html>
